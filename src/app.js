@@ -5,7 +5,7 @@ import { buatLogo } from './logo.js';
 import { Pemeriksa } from './periksa.js';
 import { pilihKampus } from './pilih-kampus.js';
 import { pertanyaanKe } from './pertanyaan.js';
-import { PONSEL, tingkatAwal, Video } from './video.js';
+import { DALAM_APLIKASI, PONSEL, tingkatAwal, Video } from './video.js';
 
 const $ = (id) => document.getElementById(id);
 let ws;
@@ -129,6 +129,7 @@ function tambah(baris, keBawah = true) {
 
 function kosongkanChat() {
   $('pesan').replaceChildren();
+  $('teks').value = ''; // tulisan untuk orang ini jangan terkirim ke orang berikutnya
   $('isi-kabar').textContent = '';
   sudahDibaca();
 }
@@ -289,13 +290,28 @@ function siap(judul = 'Siap?', catatan = 'Tekan Mulai. Begitu dipasangkan, kalia
 // Papan ketik iPhone menutupi halaman dan mendorongnya ke atas, sehingga video teman hilang dari layar.
 // Jadi tinggi halaman disesuaikan sendiri. Di Android ini sudah diurus browser, dan selisihnya selalu nol.
 function aturPapanKetik() {
-  const { height, scale } = visualViewport;
+  const { height, scale, offsetTop } = visualViewport;
   const tertutup = innerHeight - height * scale > 120;
   document.documentElement.classList.toggle('ketik', tertutup);
   if (!tertutup) return;
   document.documentElement.style.setProperty('--tinggi-layar', `${Math.round(height * scale)}px`);
+  document.documentElement.style.setProperty('--geser-layar', `${Math.max(0, Math.round(offsetTop))}px`);
   if (!document.querySelector('dialog[open]')) scrollTo(0, 0);
 }
+// Android mengecilkan halamannya saat papan ketik terbuka. Bedakan dari layar yang memang pendek: bandingkan dengan tinggi penuhnya.
+const tinggiPenuh = {};
+function cekMengetik() {
+  tinggiPenuh[innerWidth] = Math.max(tinggiPenuh[innerWidth] ?? 0, innerHeight);
+  const terbuka = innerHeight < tinggiPenuh[innerWidth] - 120;
+  document.documentElement.classList.toggle('mengetik', terbuka && document.activeElement === $('teks'));
+  // Daftar kampus muncul di bawah kotaknya, jadi geser kotaknya ke atas supaya daftarnya tidak tertutup papan ketik.
+  if (document.activeElement !== $('kampus') || !(terbuka || document.documentElement.classList.contains('ketik'))) return;
+  const jendela = $('layar-masuk');
+  jendela.scrollTop += $('kampus').getBoundingClientRect().top - jendela.getBoundingClientRect().top - (terbuka && innerHeight >= 400 ? 104 : visualViewport?.height < 200 ? 8 : 40);
+}
+cekMengetik();
+for (const kejadian of ['resize', 'focusin', 'focusout']) addEventListener(kejadian, () => requestAnimationFrame(cekMengetik));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => requestAnimationFrame(cekMengetik));
 if (window.visualViewport) for (const kejadian of ['resize', 'scroll']) visualViewport.addEventListener(kejadian, aturPapanKetik);
 document.addEventListener('touchstart', () => {}, { passive: true }); // tanpa ini, Safari tidak menampilkan efek tombol ditekan
 
@@ -408,6 +424,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   jagaLayar();
   cekKoneksi();
+  video.putarAku();
   if (keadaan === 'ngobrol') video.putar();
   // iPhone biasanya menyalakan kameranya sendiri setelah sebentar. Kalau tidak, buka ulang.
   setTimeout(() => { if (statusKamera === 'nyala' && !video.sehat()) pulihkanKameraku(); }, 1500);
@@ -415,11 +432,16 @@ document.addEventListener('visibilitychange', () => {
 
 // Layar ponsel yang mati sendiri menghentikan kamera dan memutus koneksi. Tahan selama mencari dan ngobrol.
 let kunciLayar = null;
+let memintaKunci = false;
 async function jagaLayar() {
   const perlu = (keadaan === 'ngobrol' || keadaan === 'cari') && !document.hidden;
   if (!perlu) { kunciLayar?.release().catch(() => {}); kunciLayar = null; return; }
   if (!navigator.wakeLock || (kunciLayar && !kunciLayar.released)) return;
+  if (memintaKunci) return; // dua permintaan sekaligus membuat salah satunya tidak pernah dilepas
+  memintaKunci = true;
   kunciLayar = await navigator.wakeLock.request('screen').catch(() => null);
+  memintaKunci = false;
+  if (kunciLayar && keadaan !== 'ngobrol' && keadaan !== 'cari') jagaLayar(); // keburu berhenti
 }
 
 function videoGagal() {
@@ -534,7 +556,8 @@ function aturKameraku(status = statusKamera, galat = galatKamera) {
   $('info-kamera').hidden = nyala || tanpaVideo;
   $('info-kamera').querySelector('h2').textContent = { belum: 'Izinkan Klop mengakses kamera', menunggu: 'Izinkan Klop mengakses kamera', gagal: 'Kameramu belum menyala' }[status] ?? 'Kameramu mati';
   // Setelah masuk, penjelasan dan tombolnya sudah ada di petak sebelah.
-  $('info-kamera').querySelector('p').textContent = keadaan !== 'kamera' && status === 'gagal' ? galat : '';
+  $('info-kamera').querySelector('p').textContent = keadaan !== 'kamera' && status === 'gagal' ? galat
+    : status === 'belum' && DALAM_APLIKASI ? `Kamu membuka Klop di dalam aplikasi lain. Supaya kameranya jalan, buka ${location.host} di Chrome atau Safari.` : '';
   $('nyalakan').hidden = keadaan === 'kamera' || status === 'menunggu';
 }
 
@@ -590,9 +613,10 @@ function aturPencarian(mencari) {
 // Jangan dipasangkan saat sedang membuka halaman atau aplikasi lain. Lanjut mencari begitu kembali.
 document.addEventListener('visibilitychange', () => {
   if (keadaan !== 'cari') return;
+  if (!document.hidden) return cari();
   batalJeda();
   nomorCari += 1; // pasangan yang terlanjur ditemukan untuk pencarian sebelumnya diabaikan
-  kirim(document.hidden ? { jenis: 'berhenti' } : { jenis: 'cari', nomor: nomorCari });
+  kirim({ jenis: 'berhenti' });
 });
 
 function batalJeda() { clearTimeout(jeda); jeda = null; }
@@ -701,6 +725,7 @@ const terima = {
     sesi = null;
     $('layar-masuk').close();
     kosongkanChat();
+    kirimLaporanTertunda();
     bisaVideo = d.bisaVideo;
     if (bisaVideo) { periksa.siapkan(); bukaKamera(); }
     else { matikanKamera(); siap(); }
@@ -750,7 +775,12 @@ const terima = {
     aturLayarTeman();
   },
   pesan(d) { if (keadaan === 'ngobrol') tambahPesan(d.dariku, d.teks); },
-  info(d) { tambahSistem(d.teks); if (chatTerlipat) kabari(d.teks, false); },
+  info(d) {
+    tambahSistem(d.teks);
+    // Pesannya ditolak server: kembalikan ke kotak tulis, supaya tidak perlu diketik ulang.
+    if (d.kembali && d.kembali === pesanTerakhir && !$('teks').value && keadaan === 'ngobrol') $('teks').value = d.kembali;
+    if (chatTerlipat) kabari(d.teks, false);
+  },
   // Koneksi teman putus. Videonya sering tetap jalan, karena tidak lewat server ini.
   temanPutus(d) {
     if (keadaan !== 'ngobrol' || d.sesi !== sesi) return;
@@ -778,6 +808,8 @@ const terima = {
   },
   dilaporkan() {
     sesi = null;
+    aturLapor();
+    if (keadaan === 'cari' || keadaan === 'cek') return tambahSistem('Laporan terkirim.'); // sudah mencari orang lain, jangan dihentikan
     video.putus();
     kosongkanChat();
     siap('Laporan terkirim', 'Kalian tidak akan dipertemukan lagi selama laporan ini berlaku. Tekan Mulai untuk bertemu orang lain.');
@@ -786,6 +818,15 @@ const terima = {
 
 function kirim(data) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
+}
+// false selama koneksinya putus atau server belum mengenali kita lagi: apa pun yang dikirim akan hilang.
+const tersambungServer = () => ws?.readyState === WebSocket.OPEN && !menyambung && sudahMasuk();
+
+// Laporan tidak boleh hilang karena sinyal. Kalau sedang putus, dikirim begitu tersambung lagi.
+let laporanTertunda = null;
+function kirimLaporanTertunda() {
+  if (laporanTertunda) kirim(laporanTertunda);
+  laporanTertunda = null;
 }
 
 // Kode penutup 4000 memberi tahu server bahwa ini bukan pergi, hanya mengganti koneksi.
@@ -848,6 +889,7 @@ function berhentiSambung() {
 
 function tersambungLagi(d) {
   berhentiSambung();
+  kirimLaporanTertunda();
   if (keadaan === 'cari' && !jeda && !document.hidden) return cari();
   if (keadaan !== 'ngobrol') { if (d.lanjut) kirim({ jenis: 'berhenti' }); return; } // diakhiri selama koneksinya putus
   if (!d.lanjut) return terima.temanPergi({ sesi });
@@ -916,7 +958,11 @@ cekEmail();
 
 // Server menentukan cara masuknya: tombol Google, kode email, atau email yang diketik saja (untuk uji coba).
 async function siapkanMasuk() {
-  try { caraMasuk = await (await fetch('/api/masuk')).json(); } catch { /* pakai cara bawaan */ }
+  try {
+    const jawab = await fetch('/api/masuk', { signal: AbortSignal.timeout(10000) });
+    if (!jawab.ok) return false;
+    caraMasuk = await jawab.json();
+  } catch { return false; } // tanpa sinyal: dicoba lagi saat menekan Mulai
   pakaiEmail = !caraMasuk.google;
   if (caraMasuk.google || caraMasuk.email) {
     const ingatan = bacaIngatan();
@@ -928,13 +974,18 @@ async function siapkanMasuk() {
     }
   }
   aturMasuk();
+  return true;
 }
-const siapMasuk = siapkanMasuk();
+let siapMasuk = siapkanMasuk();
 
 // Tombol Mulai saat belum masuk. Kalau perangkat ini sudah diingat, langsung masuk tanpa membuka jendela.
 async function mulaiMasuk() {
   periksa.siapkan(); // pemeriksa videonya diunduh selagi orangnya mengisi formulir
-  await siapMasuk;
+  if (!await siapMasuk && !await (siapMasuk = siapkanMasuk())) {
+    if (keadaan === 'tamu') ubahKeadaan('tamu', 'Klop belum bisa dihubungi', 'Periksa internetmu, lalu tekan Mulai lagi.');
+    return;
+  }
+  if (keadaan !== 'tamu') return; // tombolnya ditekan dua kali
   $('galat').textContent = '';
   if (tiket && $('form-masuk').checkValidity()) {
     ubahKeadaan('masuk', 'Sebentar', 'Masuk sebagai ' + $('email').value);
@@ -957,6 +1008,7 @@ function bukaJendelaMasuk() {
   muatLengkap();
   if (!$('layar-masuk').open) $('layar-masuk').showModal();
   muatTombolGoogle();
+  if (DALAM_APLIKASI && caraMasuk.google && !tiket && !$('galat').textContent) $('galat').textContent = `Google menolak login dari browser di dalam aplikasi. Buka ${location.host} di Chrome atau Safari${caraMasuk.email ? ', atau masuk dengan email' : ''}.`;
 }
 
 // Google baru dihubungi saat jendela masuk dibuka.
@@ -1094,6 +1146,7 @@ $('ganti-akun').addEventListener('click', lepasAkun);
 $('tutup-masuk').addEventListener('click', () => $('layar-masuk').close());
 function keluar() {
   lepasKoneksi();
+  laporanTertunda = null;
   lepasAkun();
   try { localStorage.removeItem('klop-kamera'); } catch { /* penyimpanan dimatikan */ }
   $('dewasa').checked = false;
@@ -1112,14 +1165,25 @@ $('form-masuk').addEventListener('submit', (e) => { e.preventDefault(); kirimMas
 $('form-pesan').addEventListener('submit', (e) => {
   e.preventDefault();
   const teks = $('teks').value.trim();
-  if (!teks) return;
+  if (!teks || !bisaKirim()) return; // belum tersambung: tulisannya tetap di kotak
+  pesanTerakhir = teks;
   kirim({ jenis: 'pesan', teks });
   $('teks').value = '';
 });
+// Menekan Kirim jangan mengambil fokus dari kotak tulis, supaya papan ketik ponsel tidak menutup tiap kali mengirim.
+$('form-pesan').querySelector('button').addEventListener('mousedown', (e) => e.preventDefault());
+
+let pesanTerakhir = '';
+const BELUM_TERSAMBUNG = 'Belum terkirim. Koneksimu masih menyambung lagi.';
+function bisaKirim() {
+  if (tersambungServer()) return true;
+  if ($('pesan').lastChild?.textContent !== BELUM_TERSAMBUNG) tambahSistem(BELUM_TERSAMBUNG);
+  return false;
+}
 
 $('reaksi').addEventListener('click', (e) => {
   if (!e.target.closest('button')) return;
-  kirim({ jenis: 'pesan', teks: e.target.textContent });
+  if (bisaKirim()) kirim({ jenis: 'pesan', teks: e.target.closest('button').textContent });
   bukaReaksi(false);
 });
 // Di ponsel, reaksinya disimpan di balik satu tombol supaya tidak memakan tempat.
@@ -1156,7 +1220,10 @@ $('tombol-lapor').addEventListener('click', () => {
 });
 $('dialog-lapor').addEventListener('close', () => {
   const alasan = $('dialog-lapor').returnValue;
-  if (alasan) kirim({ jenis: 'lapor', alasan, sesi: sesiDilaporkan });
+  if (!alasan) return;
+  laporanTertunda = { jenis: 'lapor', alasan, sesi: sesiDilaporkan };
+  if (tersambungServer()) return kirimLaporanTertunda();
+  tambahSistem('Laporanmu dikirim begitu koneksimu tersambung lagi.');
 });
 
 keTamu();
