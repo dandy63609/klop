@@ -21,6 +21,15 @@ Log in with two different emails ending in `.ac.id`. The test code is in the `.e
 
 It prints a link. Share the link and the code only with people you know.
 
+## Automatic deploys
+Every push or merge to `main` on GitHub goes live by itself. Cloudflare builds it and runs `npx cf deploy`. If the build fails,
+the live site stays on the old version. Pushes to other branches, and changes to `.md` files only, do not deploy.
+
+- See each deploy, its log, or turn this off: dash.cloudflare.com, Workers & Pages, klop, Settings, Builds.
+- Undo a bad deploy: the Deployments tab of the same Worker, then roll back.
+- The keys in `.env` are not on GitHub. Cloudflare keeps the ones already live. After changing `.env`, run `npm run deploy`
+  once from an up-to-date `main`.
+
 ## Your own domain (klop.cloud)
 The domain is set in `cloudflare.config.ts` under `domains`. Do these in order:
 
