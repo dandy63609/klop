@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>Klop</title>
+  <meta name="description" content="Ngobrol satu lawan satu dengan mahasiswa dari kampus lain.">
+  <link rel="icon" href="/klop.svg">
+  <link rel="apple-touch-icon" href="/klop-180.png">
+  <link rel="stylesheet" href="/src/style.css">
+  <!-- Ponsel dan perangkat sederhana: efek kaca memakai gradasi biasa, bukan blur (lihat .hemat di style.css) -->
+  <script>if (matchMedia('(pointer: coarse)').matches || navigator.deviceMemory <= 4) document.documentElement.classList.add('hemat');</script>
+</head>
+<body>
+  <!-- 1. Layar utama: dua kamera di atas, chat di bawah -->
+  <main id="layar-utama">
+    <header>
+      <h1 class="logo"><img src="/klop.svg" alt="" width="28" height="28">Klop</h1>
+      <span id="online" role="status"></span>
+      <a href="/aturan" target="_blank">Aturan</a>
+      <button id="keluar" hidden>Keluar</button>
+    </header>
+
+    <div id="petak">
+      <section class="layar kaca" id="layar-teman" aria-label="Teman ngobrol">
+        <canvas id="latar-teman" width="24" height="18" aria-hidden="true"></canvas>
+        <video id="video-teman" autoplay playsinline></video>
+        <div class="tengah">
+          <div id="jejak-logo" aria-hidden="true" hidden></div>
+          <div role="status"><h2 id="judul"></h2><p id="catatan"></p></div>
+          <a id="ajak" class="tombol" target="_blank" rel="noopener" hidden>Ajak teman</a>
+          <div id="cek-manusia" hidden></div>
+        </div>
+      </section>
+      <section class="layar kaca" id="layar-aku" aria-label="Kamu">
+        <video id="video-aku" autoplay playsinline muted></video>
+        <div class="tengah" id="kamera-mati" hidden><h2>Kameramu mati</h2></div>
+        <div class="tengah" id="info-kamera"><h2></h2><p></p><button id="nyalakan" hidden>Nyalakan kamera</button></div>
+      </section>
+    </div>
+
+    <section id="chat" class="kaca" aria-label="Chat">
+      <!-- Satu baris untuk semua tombol, supaya tidak ada yang menutupi video. Kiri untuk teman, kanan untuk kameraku.
+           Tengahnya pegangan: seret untuk mengatur tinggi chat, ketuk untuk melipat. -->
+      <div id="kepala-chat">
+        <button type="button" id="atur-chat" aria-controls="pesan" aria-expanded="true" aria-label="Lipat chat" title="Seret untuk mengatur, ketuk untuk melipat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></button>
+        <div class="alat" id="alat-teman">
+          <button id="tombol-lapor" class="ikon" aria-label="Laporkan" title="Laporkan"><svg viewBox="0 0 24 24"><path d="M6 21V4h12l-3 4 3 4H6"/></svg></button>
+          <button id="tombol-berhenti" class="ikon" aria-label="Berhenti" title="Berhenti"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="label" id="label-teman" hidden></div>
+        <div id="kabar" role="status" hidden><b id="jumlah-baru" hidden></b><span id="isi-kabar"></span></div>
+        <div class="label" id="label-aku" hidden></div>
+        <div class="alat" id="alat-aku" hidden>
+          <button id="tombol-mik" class="ikon" aria-label="Mikrofon" title="Mikrofon"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/><path class="coret" d="M4 4l16 16"/></svg></button>
+          <button id="tombol-kamera" class="ikon" aria-label="Kamera" title="Kamera"><svg viewBox="0 0 24 24"><path d="M5 7h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM15 11l6-3v8l-6-3"/><path class="coret" d="M4 4l16 16"/></svg></button>
+          <button id="tombol-balik" class="ikon" aria-label="Ganti kamera depan atau belakang" title="Ganti kamera depan atau belakang" hidden><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.5L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.5L4 15.5M4 20v-4.5h4.5"/></svg></button>
+        </div>
+      </div>
+      <div id="pesan" role="log" aria-label="Percakapan"></div>
+      <div id="baris-tulis">
+        <button id="buka-reaksi" aria-label="Pilih reaksi" aria-expanded="false" aria-controls="reaksi">🙂</button>
+        <div id="reaksi" role="group" aria-label="Kirim reaksi">
+          <button aria-label="Lambaikan tangan">👋</button><button aria-label="Tertawa">😂</button><button aria-label="Hati">❤️</button><button aria-label="Jempol">👍</button>
+        </div>
+        <form id="form-pesan">
+          <input id="teks" aria-label="Tulis pesan" placeholder="Tulis pesan" maxlength="500" autocomplete="off" enterkeyhint="send">
+          <button class="ikon" aria-label="Kirim" title="Kirim"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+        <button id="tombol-lanjut" class="utama"><span class="cahaya" aria-hidden="true"><i></i></span><span id="tulisan-lanjut"></span></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 2. Jendela masuk, terbuka saat menekan Mulai -->
+  <dialog id="layar-masuk" class="kaca" aria-labelledby="judul-masuk">
+    <button type="button" id="tutup-masuk" class="ikon" aria-label="Tutup" title="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="judul-masuk">Masuk dulu, ya</h2>
+    <p>Klop khusus mahasiswa, jadi kami pastikan emailmu dari kampus.</p>
+    <form id="form-masuk">
+      <div class="isian">
+        <label for="kampus">Kampus</label>
+        <div class="pilihan">
+          <span id="tanda-kampus"></span>
+          <input id="kampus" role="combobox" aria-expanded="false" aria-controls="daftar-kampus" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ketik atau pilih kampusmu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          <ul id="daftar-kampus" class="kaca" role="listbox" aria-label="Daftar kampus" hidden></ul>
+        </div>
+      </div>
+      <p id="info-kampus" role="status"></p>
+      <label class="isian" id="baris-kode" hidden>Kode uji coba <input id="kode" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
+      <label class="centang"><input id="dewasa" type="checkbox" required> <span>Umurku 18 tahun atau lebih, dan aku setuju dengan <a href="/aturan" target="_blank">aturan dan privasi</a> Klop</span></label>
+      <div id="masuk-google" hidden>
+        <div id="tombol-google"></div>
+        <button type="button" id="buka-email" hidden>Masuk dengan email</button>
+      </div>
+      <label class="isian" id="baris-email" hidden>Email kampus <input id="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" autocorrect="off" enterkeyhint="go" placeholder="nama@students.unnes.ac.id"></label>
+      <button type="button" id="kirim-kode" hidden>Kirim kode</button>
+      <label class="isian" id="baris-kode-email" hidden>Kode 6 angka dari email <input id="kode-email" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="go" title="6 angka"></label>
+      <p id="info-kode" class="kecil" role="status" hidden></p>
+      <p id="akun" hidden><strong></strong> <button type="button" id="ganti-akun">Ganti akun</button></p>
+      <button class="utama" id="tombol-masuk" disabled>Masuk</button>
+      <p id="galat" role="alert"></p>
+      <p class="kecil">Orang yang dipasangkan denganmu langsung melihat dan mendengarmu, tapi hanya tahu kampusmu.</p>
+    </form>
+  </dialog>
+
+  <!-- Ditanya dulu sebelum meninggalkan obrolan, supaya tidak terputus karena salah tekan -->
+  <dialog id="dialog-pergi" class="kaca" aria-labelledby="judul-pergi">
+    <form method="dialog">
+      <h2 id="judul-pergi"></h2>
+      <p id="info-pergi"></p>
+      <button value="" class="utama" autofocus>Tetap ngobrol</button>
+      <button value="ya" id="ya-pergi"></button>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-lapor" class="kaca" aria-labelledby="judul-lapor">
+    <form method="dialog">
+      <h2 id="judul-lapor">Kenapa kamu melaporkan?</h2>
+      <p>Obrolan berhenti dan kalian tidak akan dipertemukan lagi.</p>
+      <button value="Konten seksual">Konten seksual</button>
+      <button value="Pelecehan atau ancaman">Pelecehan atau ancaman</button>
+      <button value="Bukan mahasiswa">Bukan mahasiswa</button>
+      <button value="Penipuan atau promosi">Penipuan atau promosi</button>
+      <button value="" class="polos">Batal</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

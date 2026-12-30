@@ -1,0 +1,26 @@
+/* Halaman /admin */
+.admin #masuk { place-self: center; width: calc(100% - 32px); max-width: 420px; }
+.admin form { display: grid; gap: 14px; margin-top: 20px; }
+.kotak { padding: 22px; border-radius: 28px; background: rgb(255 255 255 / .82); }
+#isi { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 28px; align-content: start; }
+#isi header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#angka { margin-left: auto; font-size: 14px; font-weight: 600; }
+#isi ul { display: grid; gap: 12px; margin-top: 12px; padding: 0; list-style: none; }
+.kepala { display: flex; align-items: center; gap: 12px; }
+.kepala > div { min-width: 0; }
+.kepala strong { display: block; overflow-wrap: anywhere; }
+.kepala span:not(.logo-kampus), .admin details p { font-size: 14px; color: var(--redup); }
+.tanda { margin-top: 12px; padding: 8px 14px; border-radius: 14px; background: var(--kuning-muda); font-size: 14px; font-weight: 600; }
+.admin details { margin-top: 12px; overflow-wrap: anywhere; }
+.admin details .aksi { margin: 6px 0 14px; }
+.kepala span { overflow-wrap: anywhere; }
+.admin summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.aksi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.kosong { color: var(--redup); }
+.galat { color: var(--merah); font-weight: 600; }
+.galat:empty { display: none; }
+.admin select { width: 100%; height: 48px; padding: 0 14px; border: 1px solid rgb(90 75 20 / .22); border-radius: 24px; background: #fff; color: var(--tinta); font: inherit; font-weight: 400; }
+@media (max-width: 480px) {
+  #keluar { margin-left: auto; }
+  #angka { order: 1; width: 100%; margin: 0; }
+}

@@ -1,0 +1,407 @@
+:root {
+  --kuning: #ffd21f; --kuning-muda: #ffe680; --kuning-pucat: #fff3c2;
+  --tinta: #1c1c1e; --redup: #5a574c; --merah: #b3180f; --gelap: #17150f; /* gelap = di balik video */
+  --celah: 10px;
+  --sudut: 32px; /* sudut semua panel: kamera, chat, jendela, halaman aturan */
+  --halus: cubic-bezier(.23, 1, .32, 1);
+  color-scheme: only light; /* jangan digelapkan otomatis oleh Chrome Android */
+}
+/* Supaya terasa seperti aplikasi, bukan halaman web */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:has(#layar-utama), html:has(#layar-utama) body { overscroll-behavior: none; } /* tarik-untuk-muat-ulang akan memutus obrolan */
+button, a, label, input, #daftar-kampus li { touch-action: manipulation; } /* tanpa jeda menunggu ketukan kedua */
+button, .tombol, header, .label, .centang, #kepala-chat, #daftar-kampus, .tengah { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+video, img { -webkit-touch-callout: none; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+/* Inter, lisensi SIL OFL 1.1, https://github.com/rsms/inter */
+@font-face { font-family: Inter; src: url('./inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+/* Lingkaran kuning tegas di latar, supaya efek kaca di atasnya terlihat */
+body {
+  min-height: 100dvh; display: grid; color: var(--tinta);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(circle at 76% 24%, var(--kuning) 0 27vmin, transparent calc(27vmin + 1px)),
+    radial-gradient(circle at 20% 82%, var(--kuning-muda) 0 36vmin, transparent calc(36vmin + 1px)),
+    #fff;
+  background-attachment: fixed;
+}
+
+/* Kaca ala Apple: putih bening, blur kuat, tepi atas menyala, bayangan halus */
+.kaca {
+  background: linear-gradient(160deg, rgb(255 255 255 / .72), rgb(255 255 255 / .42));
+  border: 1px solid rgb(255 255 255 / .85);
+  backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px rgb(255 255 255 / .5), 0 12px 36px rgb(120 90 0 / .14);
+}
+
+h1 { font-size: 40px; line-height: 1; }
+h2 { font-size: clamp(21px, 2.3vw, 28px); line-height: 1.15; letter-spacing: -.022em; }
+.logo { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.035em; }
+.kecil { font-size: 14px; color: var(--redup); }
+
+/* ---------- Tombol dan isian ---------- */
+button, .tombol { min-height: 48px; padding: 0 22px; border: 1px solid rgb(255 255 255 / .9); border-radius: 24px; background: rgb(255 255 255 / .62); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgb(120 90 0 / .1); transition: transform .14s var(--halus); }
+button:active, .tombol:active { transform: scale(.96); }
+a:active { opacity: .55; }
+.tombol:active { opacity: 1; }
+.tombol { display: inline-grid; place-items: center; text-decoration: none; }
+.utama { border-color: #ffe88c; background: var(--kuning); box-shadow: inset 0 1px 1px #fff3b8, 0 4px 14px rgb(200 150 0 / .3); }
+button:disabled, input:disabled { opacity: .42; cursor: default; transform: none; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.isian input:focus-visible, #teks:focus-visible { outline: 2px solid #9a7800; outline-offset: 0; }
+.ikon { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+.ikon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.coret { stroke-dasharray: 23 60; stroke-dashoffset: 23; opacity: 0; transition: stroke-dashoffset .26s var(--halus), opacity .1s; }
+.ikon.mati { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+.ikon.mati .coret { stroke-dashoffset: 0; opacity: 1; }
+#tombol-lapor { color: var(--merah); }
+
+.isian input, #teks { width: 100%; min-width: 0; height: 48px; padding: 0 18px; border: 1px solid rgb(90 75 20 / .22); border-radius: 24px; background: rgb(255 255 255 / .75); color: var(--tinta); font: inherit; }
+input::placeholder { color: #6b685d; opacity: 1; }
+
+/* Logo kampus: gambar di atas lingkaran putih, atau inisial kalau tidak ada gambar */
+.logo-kampus { flex: none; width: 30px; height: 30px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(90 75 20 / .18); color: var(--tinta); font-size: 10px; font-weight: 800; letter-spacing: -.02em; }
+.logo-kampus img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+
+/* Dropdown kampus */
+.pilihan { position: relative; font-weight: 400; }
+.pilihan input { padding-right: 46px; text-overflow: ellipsis; }
+.pilihan > svg { position: absolute; right: 16px; top: 13px; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#tanda-kampus { position: absolute; left: 9px; top: 9px; pointer-events: none; }
+#tanda-kampus:not(:empty) + input { padding-left: 48px; }
+#daftar-kampus { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); max-height: min(290px, 42dvh); margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; list-style: none; border-radius: 24px; background: rgb(255 255 255 / .94); }
+#daftar-kampus li { min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 18px; cursor: pointer; font-size: 14px; line-height: 1.25; color: var(--redup); }
+#daftar-kampus li:active { background: var(--kuning-pucat); }
+#daftar-kampus li.sorot, #daftar-kampus li[aria-selected=true] { background: var(--kuning-muda); color: var(--tinta); }
+#daftar-kampus strong { display: block; font-size: 16px; color: var(--tinta); }
+#daftar-kampus .kosong { cursor: default; background: none; }
+
+/* ---------- Masuk ---------- */
+#layar-masuk { max-width: 420px; padding: clamp(24px, 6vw, 34px); background: rgb(255 255 255 / .93); }
+#layar-masuk h2 { padding-right: 52px; }
+#layar-masuk > p { margin-top: 8px; color: var(--redup); }
+#tutup-masuk { position: absolute; right: 18px; top: 18px; width: 44px; min-height: 44px; }
+#form-masuk { display: grid; gap: 14px; margin-top: 22px; }
+.isian { display: grid; gap: 6px; font-weight: 600; }
+.isian input { font-weight: 400; }
+.centang { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.centang a { color: inherit; }
+.centang input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--tinta); }
+#info-kampus { margin-top: -6px; font-size: 14px; font-weight: 600; }
+#info-kampus.salah { color: var(--merah); }
+#masuk-google { display: grid; gap: 8px; }
+#tombol-google { min-height: 44px; display: grid; place-items: center; color-scheme: light; }
+#akun { display: flex; align-items: center; gap: 10px; }
+#akun strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#akun button { flex: none; min-height: 40px; padding: 0 14px; font-size: 14px; }
+#info-kampus a { color: inherit; }
+#buka-email, #kirim-kode { min-height: 48px; }
+#kode-email { font-size: 22px; font-weight: 700; letter-spacing: .3em; }
+#info-kampus:empty, #galat:empty { display: none; }
+#galat { color: var(--merah); font-weight: 600; }
+
+/* ---------- Layar utama ---------- */
+#layar-utama {
+  height: 100dvh; min-width: 0; display: flex; flex-direction: column; gap: var(--celah);
+  padding: max(8px, env(safe-area-inset-top)) max(var(--celah), env(safe-area-inset-right)) max(var(--celah), env(safe-area-inset-bottom)) max(var(--celah), env(safe-area-inset-left));
+}
+header { flex: none; display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 600; }
+header .logo { gap: 8px; font-size: 21px; }
+header .logo { margin-right: auto; }
+header a { padding: 12px 0; color: inherit; }
+header button { min-height: 44px; padding: 0 6px; border: 0; background: none; box-shadow: none; font-size: 14px; text-decoration: underline; }
+#online { white-space: nowrap; }
+#online:empty { display: none; }
+
+/* Dua petak yang sama besar dan berdampingan. Bentuknya mengikuti gambar kamera, jadi wajah tidak perlu diperbesar. */
+#petak { position: relative; flex: 1; min-height: 0; container-type: size; display: flex; justify-content: center; align-items: center; gap: var(--celah); }
+.layar { position: relative; flex: none; overflow: hidden; width: min(50cqw - var(--celah) / 2, 100cqh * 16 / 9); height: 100%; border-radius: var(--sudut); }
+.layar video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scale(var(--zoom, 1)); } /* --zoom: lihat aturBingkai di app.js */
+#video-aku.cermin { transform: scaleX(-1) scale(var(--zoom, 1)); }
+/* Pengisi sisa kotak di kiri dan kanan video tegak. Hanya terlihat kalau videonya sendiri sudah boleh terlihat. */
+#latar-teman { display: none; position: absolute; inset: 0; width: 100%; height: 100%; opacity: .8; }
+#layar-teman.tersambung:not(.buram, .tanpa-kamera) #latar-teman { display: block; }
+/* Tanpa blur saat ada video: blur di sekitar gambar bergerak harus digambar ulang terus, berat di ponsel murah */
+#layar-teman.tersambung, .pip #layar-aku { background: var(--gelap); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tengah { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px 24px; text-align: center; text-wrap: balance; }
+.tengah p { max-width: 36ch; margin: 8px auto 0; color: var(--redup); }
+.tengah p:empty { display: none; }
+#cek-manusia { flex: none; }
+#ajak { flex: none; min-height: 44px; }
+#layar-teman.mencari .tengah { gap: 6px; padding: 12px 20px; }
+#layar-teman.mencari p { margin-top: 4px; }
+
+/* Logo kampus yang berjalan selama mencari */
+#jejak-logo { flex: none; display: flex; align-self: stretch; margin-bottom: 4px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+#jejak-logo > div { flex: none; display: flex; animation: jalan 20s linear infinite; }
+#jejak-logo .logo-kampus { flex: none; width: 44px; height: 44px; margin: 2px 14px 2px 0; font-size: 13px; }
+@keyframes jalan { to { transform: translateX(-696px); } } /* 12 logo x 58px */
+#layar-teman.tersambung .tengah { display: none; }
+#layar-teman .salinan { display: flex !important; transform-origin: 0 50%; pointer-events: none; }
+/* Belum lolos pemeriksaan: buram total, tulisannya di atas */
+#layar-teman.buram video { filter: blur(48px) saturate(.5) brightness(1.15); transform: scale(calc(var(--zoom, 1) * 1.15)); }
+#layar-teman.tersambung.buram .tengah { display: flex; background: rgb(255 255 255 / .62); }
+#info-kamera { justify-content: safe center; gap: 6px; padding: 14px 18px; overflow-y: auto; background: rgb(255 243 194 / .6); }
+#info-kamera button { flex: none; min-height: 44px; }
+#layar-teman.tanpa-kamera .tengah, #kamera-mati { display: flex; background: var(--kuning-pucat); }
+/* Tombol kamera, mikrofon, lapor dan berhenti */
+.alat { flex: none; display: flex; gap: 8px; }
+.alat .ikon { position: relative; isolation: isolate; width: 44px; min-height: 44px; background: rgb(255 255 255 / .84); transition: transform .14s var(--halus), color .2s; }
+/* Dimatikan: lingkaran gelap membesar dari tengah, lalu garis coretnya tergambar */
+.alat .ikon::after { content: ''; position: absolute; z-index: -1; inset: -1px; border-radius: 50%; background: var(--tinta); transform: scale(0); transition: transform .3s var(--halus); }
+.alat .ikon.mati::after { transform: none; }
+.alat .ikon.mati { border-color: transparent; background: rgb(255 255 255 / .84); }
+
+/* Label kampus: logo, nama singkat, nama lengkap */
+.label { min-width: 0; display: flex; align-items: center; gap: 9px; font-size: 14px; line-height: 1.2; pointer-events: none; }
+.label strong { flex: 0 1 auto; min-width: 0; font-size: 16px; }
+.label strong, .label > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.label > span:last-child:not(.logo-kampus) { min-width: 0; }
+
+/* ---------- Bagian chat, di bawah kedua kamera ---------- */
+#chat { flex: none; display: flex; flex-direction: column; border-radius: var(--sudut); overflow: hidden; }
+/* Satu baris untuk semua tombol dan nama kampus. Garis kecil di atasnya adalah pegangan chat. */
+#kepala-chat { position: relative; flex: none; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 14px 12px 2px; font-size: 14px; }
+#kepala-chat > :not(#atur-chat) { position: relative; z-index: 1; }
+#kepala-chat #label-aku { margin-left: auto; }
+#kepala-chat #label-aku[hidden] + #alat-aku { margin-left: auto; }
+#atur-chat { position: absolute; z-index: 0; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: 20px; background: none; box-shadow: none; cursor: ns-resize; touch-action: none; }
+#atur-chat svg { display: none; }
+#atur-chat:active { transform: none; }
+#atur-chat:focus-visible { outline-offset: -4px; }
+#atur-chat::before { content: ''; position: absolute; left: 50%; top: 6px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgb(90 75 20 / .38); transition: transform .34s cubic-bezier(.34, 1.56, .64, 1); }
+/* Saat diseret: pegangannya melar dan menyala, lalu memantul kembali */
+#atur-chat::after { content: ''; position: absolute; z-index: -1; left: 50%; top: -14px; width: 220px; height: 48px; margin-left: -110px; background: radial-gradient(closest-side, rgb(255 178 0 / .75), transparent); opacity: 0; transform: scaleX(.5); transition: opacity .22s, transform .34s var(--halus); }
+.diseret #atur-chat::before { background: #a86a00; transform: scaleX(1.7); }
+.diseret #atur-chat::after { opacity: 1; transform: none; }
+#atur-chat:active::before { background: rgb(90 75 20 / .7); }
+#kabar { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0 auto; pointer-events: none; }
+#isi-kabar { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#jumlah-baru, #online { position: relative; overflow: clip; }
+:is(#jumlah-baru, #online) span { display: inline-block; }
+:is(#jumlah-baru, #online) .pergi { position: absolute; inset: 0; }
+#jumlah-baru { flex: none; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--merah); color: #fff; font-size: 13px; line-height: 22px; text-align: center; animation: muncul .22s cubic-bezier(.2, .9, .3, 1.2); }
+.terlipat #atur-chat { cursor: pointer; }
+#kepala-chat.baru { background: var(--kuning-muda); font-weight: 600; }
+#pesan { height: clamp(84px, 18dvh, 230px); padding: 6px 18px 6px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(90 75 20 / .35) transparent; }
+#pesan:empty::before { content: 'Chat kalian muncul di sini'; margin: auto; color: var(--redup); }
+.baris { flex: none; display: flex; align-items: flex-end; gap: 8px; }
+.baris.dariku { flex-direction: row-reverse; }
+.gelembung { min-width: 0; max-width: min(74%, 560px); padding: 9px 15px; border-radius: 20px 20px 20px 6px; background: #fff; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 1px 6px rgb(90 70 0 / .14); }
+.dariku .gelembung { border-radius: 20px 20px 6px 20px; background: var(--kuning); }
+/* Reaksi sekali ketuk: besar, tanpa balon */
+.gelembung.emoji { padding: 0 4px; background: none; box-shadow: none; font-size: 34px; line-height: 1.2; }
+@keyframes muncul { from { transform: scale(.6); opacity: 0; } }
+@keyframes tumbuh { from { transform: scale(.85); opacity: 0; } }
+@keyframes muncul-naik { from { transform: translateY(10px); opacity: 0; } }
+#reaksi { flex: none; display: flex; align-items: center; gap: 2px; }
+#reaksi button { min-height: 44px; width: 52px; padding: 0; border-color: transparent; background: none; box-shadow: none; font-size: 22px; }
+#buka-reaksi { display: none; }
+
+/* Pertanyaan pembuka */
+#topik { flex: none; align-self: center; max-width: 100%; display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 16px; border-radius: 24px; background: var(--kuning-pucat); line-height: 1.25; }
+#topik button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; box-shadow: none; font-size: 14px; text-decoration: underline; }
+
+.sistem { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--redup); text-align: center; }
+#baris-tulis { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px 10px; }
+#form-pesan { position: relative; flex: 1; min-width: 0; }
+#teks { padding-right: 56px; }
+#form-pesan .ikon { position: absolute; right: 2px; top: 2px; width: 44px; min-height: 44px; }
+#tombol-lanjut { position: relative; isolation: isolate; flex: none; min-width: clamp(104px, 16vw, 180px); padding: 0 16px; font-weight: 700; }
+#tombol-lanjut[data-cahaya='terus']:disabled { opacity: 1; background: var(--kuning-muda); color: #5c4700; }
+/* Cahaya yang mengelilingi tepi tombol. Yang bergerak hanya satu lingkaran warna yang diputar,
+   dan bagian tengahnya ditutup lagi, jadi yang terlihat cuma tepinya. */
+.cahaya { position: absolute; z-index: -1; inset: -3px; overflow: hidden; border-radius: 28px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.cahaya::after { content: ''; position: absolute; inset: 3px; border-radius: 25px; background: var(--kuning); }
+[data-cahaya='terus'] .cahaya::after { background: var(--kuning-muda); }
+.cahaya i { position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%; background: conic-gradient(transparent 0 48%, #ffb300 62%, #f26a00 78%, #fff 88%, transparent 91%); }
+[data-cahaya='terus'] .cahaya { opacity: 1; }
+[data-cahaya='terus'] .cahaya i { animation: putar 1.8s linear infinite; }
+[data-cahaya='sebentar'] .cahaya { animation: nyala-sebentar 3.2s .5s both; }
+[data-cahaya='sebentar'] .cahaya i { animation: putar 1.6s .5s linear 2; }
+@keyframes putar { to { transform: rotate(1turn); } }
+@keyframes nyala-sebentar { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
+
+/* Tablet tegak: dua petak bertumpuk */
+@media (orientation: portrait) {
+  :root { --sudut: 28px; }
+  #petak { flex-direction: column; }
+  .layar { width: min(100cqw, (50cqh - var(--celah) / 2) * 16 / 9); height: calc(50% - var(--celah) / 2); }
+  #pesan { height: clamp(96px, 16dvh, 260px); padding-bottom: 2px; }
+}
+/* Ruang sempit: teks di dalam petak diperkecil */
+@media (max-height: 520px), (max-width: 340px) {
+  .tengah { padding: 10px 14px; font-size: 15px; }
+  #layar-teman.mencari .tengah { padding: 8px 12px; font-size: 14px; }
+  #info-kamera { padding: 8px 12px; font-size: 14px; }
+}
+
+dialog.kaca { margin: auto; width: calc(100% - 32px); max-width: 390px; padding: 26px; border-radius: calc(var(--sudut) + 4px); color: var(--tinta); background: rgb(255 255 255 / .88); }
+dialog::backdrop { background: rgb(60 45 0 / .32); }
+/* Jendela muncul sambil membesar sedikit, dan memudar saat ditutup */
+dialog.kaca, dialog::backdrop { opacity: 0; transition: opacity .16s, transform .16s, display .16s allow-discrete, overlay .16s allow-discrete; }
+dialog.kaca { transform: translateY(6px) scale(.97); }
+dialog.kaca:not([open]) { pointer-events: none; }
+dialog.kaca[open], dialog[open]::backdrop { opacity: 1; transform: none; transition-duration: .24s; transition-timing-function: var(--halus); }
+@starting-style { dialog.kaca[open], dialog[open]::backdrop { opacity: 0; } dialog.kaca[open] { transform: translateY(14px) scale(.96); } }
+dialog form { display: grid; gap: 10px; }
+dialog h2 { font-size: 25px; }
+dialog .polos { border: 0; background: none; box-shadow: none; }
+
+/* Layar pendek: tombol Ajak teman menggantikan logo yang berjalan */
+@media (max-height: 700px) and (max-width: 900px) { #layar-teman:has(#ajak:not([hidden])) #jejak-logo { display: none; } }
+/* PONSEL. Setelah mulai, bagian atas halaman disembunyikan supaya videonya dapat tempat paling banyak. */
+@media (max-width: 640px), (max-height: 520px) {
+  :root { --sudut: 22px; }
+  #layar-utama:is([data-keadaan='cari'], [data-keadaan='cek'], [data-keadaan='ngobrol']) header { display: none; }
+  #layar-utama { gap: 6px; }
+  /* Nama lengkap kampus tetap ada di chat ("Terhubung dengan ...") */
+  #label-aku, .label > span:last-child:not(.logo-kampus) { display: none; }
+  .label { gap: 7px; }
+  .label strong { font-size: 14px; }
+  .label .logo-kampus { width: 26px; height: 26px; }
+  .alat { gap: 6px; }
+  /* Terlihat kecil, tapi daerah sentuhnya tetap 44px */
+  .alat .ikon { width: 38px; min-height: 38px; }
+  .alat .ikon::before { content: ''; position: absolute; inset: -4px; }
+  .alat .ikon svg { width: 19px; height: 19px; }
+  /* Isi pesan barunya tampil di kotak tulis, di sini cukup jumlahnya */
+  #isi-kabar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .gelembung { padding: 6px 12px; border-radius: 17px 17px 17px 5px; }
+  .dariku .gelembung { border-radius: 17px 17px 5px 17px; }
+  .gelembung.emoji { font-size: 30px; }
+  .baris .logo-kampus, .sistem .logo-kampus { width: 24px; height: 24px; }
+  .sistem { font-size: 13px; }
+  #topik { padding: 0 2px 0 13px; border-radius: 18px; font-size: 14px; }
+  #topik button { position: relative; min-height: 36px; padding: 0 10px; font-size: 13px; }
+  #topik button::before { content: ''; position: absolute; inset: -4px 0; }
+
+  #teks, #tombol-lanjut { height: 44px; min-height: 44px; }
+  #teks { padding: 0 46px 0 14px; }
+  #form-pesan .ikon { right: 0; top: 0; }
+  #tombol-lanjut { min-width: 84px; padding: 0 12px; font-size: 15px; }
+}
+
+/* PONSEL TEGAK: teman ngobrol yang utama, kameraku kotak kecil di pojok.
+   Lebar di bawah 560px selalu dianggap tegak, karena papan ketik bisa membuat ponsel tegak tampak melebar. */
+@media (max-width: 559px), (orientation: portrait) and (max-width: 640px) {
+  :root { --celah: 8px; --pip: clamp(64px, 20vw, 88px); --chat-terbesar: min(54dvh, 100dvh - 340px); }
+  #layar-utama { padding-top: max(4px, env(safe-area-inset-top)); }
+  header { min-height: 38px; font-size: 13px; }
+  header .logo { gap: 6px; font-size: 18px; }
+  header .logo img { width: 24px; height: 24px; }
+  header a { padding: 13px 4px; margin: 0 -4px; }
+  header button { position: relative; min-height: 38px; font-size: 13px; }
+  header button::before { content: ''; position: absolute; inset: -4px 0; }
+
+  #petak { flex: 1000 1 0; flex-direction: column; }
+  .layar { flex: 1 1 0; width: 100%; height: auto; align-self: stretch; }
+  /* Kotak teman mengikuti bentuk videonya, jadi tidak ada pita hitam. Sisa tempatnya untuk chat. */
+  #petak:is(.pip, .tanpa-aku) .tersambung { max-width: var(--lebar-teman, none); align-self: center; }
+  #petak:is(.pip, .tanpa-aku):has(.tersambung) { max-height: var(--tinggi-teman, none); margin-block: auto; }
+  #chat { flex: 1 0 auto; }
+  .tanpa-aku #layar-aku { display: none; }
+  .pip #layar-aku { display: contents; }
+  .pip #video-aku, .pip #kamera-mati { inset: 8px 8px auto auto; width: var(--pip); height: calc(var(--pip) * 4 / 3); border-radius: 14px; }
+  .pip #video-aku { object-fit: cover; transform: none; box-shadow: 0 2px 12px rgb(0 0 0 / .3); }
+  .pip #video-aku.cermin { transform: scaleX(-1); }
+  .pip #kamera-mati { padding: 6px; }
+  .pip #kamera-mati h2 { font-size: 12px; letter-spacing: 0; }
+
+  #kepala-chat { min-height: 52px; gap: 6px; padding: 12px 8px 2px; }
+  #kepala-chat #label-teman { margin-left: auto; }
+  #kepala-chat #kabar { margin: 0; }
+  #kepala-chat #alat-aku { margin-left: auto; }
+  #pesan { flex: 1 0 auto; height: clamp(76px, 13dvh, 124px); padding: 4px 12px 2px; gap: 5px; font-size: 15px; }
+  #baris-tulis { position: relative; flex-wrap: nowrap; gap: 6px; padding: 6px 8px 8px; }
+  #buka-reaksi { display: block; flex: none; width: 44px; min-height: 44px; margin-right: -4px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 22px; }
+  #reaksi { display: none; position: absolute; z-index: 2; left: 8px; bottom: calc(100% - 2px); padding: 2px; border-radius: 26px; background: #fff; box-shadow: 0 4px 18px rgb(90 70 0 / .25); }
+  #reaksi.buka { display: flex; transform-origin: 20px 100%; animation: tumbuh .18s var(--halus); }
+  #reaksi.buka button { animation: muncul-naik .24s var(--halus) backwards; }
+  #reaksi.buka button:nth-child(2) { animation-delay: .03s; }
+  #reaksi.buka button:nth-child(3) { animation-delay: .06s; }
+  #reaksi.buka button:nth-child(4) { animation-delay: .09s; }
+}
+/* Papan ketik ponsel terbuka */
+@media (max-width: 559px) and (max-height: 520px) {
+  :root { --pip: 54px; --chat-terbesar: 26dvh; }
+  header { display: none; }
+  #pesan { height: clamp(48px, 19dvh, 90px); padding-top: 8px; }
+  #kepala-chat { display: none; } /* selama mengetik, tempatnya untuk video */
+}
+/* iPhone: papan ketiknya menutupi halaman, tidak mengecilkannya. Tinggi yang tersisa diatur dari app.js (lihat aturPapanKetik). */
+.ketik #layar-utama { height: var(--tinggi-layar); padding-bottom: var(--celah); }
+@media (max-width: 559px), (orientation: portrait) and (max-width: 640px) {
+  .ketik { --pip: 54px; --chat-terbesar: 110px; }
+  .ketik header { display: none; }
+  .ketik #pesan { height: 72px; padding-top: 8px; }
+  .ketik #kepala-chat { display: none; }
+}
+
+/* PONSEL MIRING: dua petak 4:3, sama seperti bentuk gambar kamera ponsel.
+   Semua tombol dan kotak tulis jadi satu baris di bawahnya, dan percakapan dibuka lewat tombol chat. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  :root { --celah: 6px; --chat-terbesar: 38dvh; }
+  #layar-utama { gap: 5px; padding-top: max(5px, env(safe-area-inset-top)); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  header { display: none; }
+  .layar { width: min(50cqw - var(--celah) / 2, 100cqh * 4 / 3); height: auto; aspect-ratio: 4 / 3; }
+  #chat { flex-flow: row wrap; align-items: center; gap: 6px; padding: 5px 7px; }
+  #kepala-chat, #baris-tulis { display: contents; }
+  #pesan { order: -1; flex: 0 0 100%; height: clamp(54px, 26dvh, 110px); padding: 4px 8px 0; gap: 5px; font-size: 15px; }
+  #alat-teman { order: 1; }
+  #label-teman { order: 2; max-width: 92px; }
+  #atur-chat { order: 3; position: relative; inset: auto; flex: none; width: 40px; min-height: 40px; display: grid; place-items: center; }
+  #atur-chat::before, #atur-chat::after { display: none; }
+  #atur-chat svg { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  #kabar { order: 4; width: 0; margin: -20px 0 0 -18px; overflow: visible; }
+  #form-pesan { order: 5; }
+  #kepala-chat #alat-aku { order: 6; margin: 0; }
+  #tombol-lanjut { order: 7; }
+  #reaksi { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 660px) { .label strong { display: none; } }
+
+/* Hanya untuk tetikus. Di layar sentuh, warna 'hover' akan menempel setelah tombol ditekan. */
+@media (hover: hover) and (pointer: fine) {
+  button:hover, .tombol:hover { background: rgb(255 255 255 / .9); }
+  .utama:hover { background: #ffc800; }
+  header button:hover, #topik button:hover, dialog .polos:hover, #atur-chat:hover { background: none; }
+  .ikon.mati:hover { background: var(--tinta); }
+  .alat .ikon:hover { background: rgb(255 255 255 / .95); }
+  #reaksi button:hover:enabled { background: rgb(255 255 255 / .8); }
+  #daftar-kampus li:hover:not(.sorot, .kosong, [aria-selected=true]) { background: var(--kuning-pucat); }
+  #atur-chat:hover::before { background: rgb(90 75 20 / .7); }
+}
+
+/* PONSEL DAN PERANGKAT SEDERHANA: tampilannya hampir sama, tapi tanpa blur yang berat.
+   Lingkaran kuningnya sudah lembut dari awal, jadi kaca di atasnya cukup putih bening. */
+.hemat body {
+  background:
+    radial-gradient(circle at 76% 24%, var(--kuning) 0, rgb(255 210 31 / .75) 17vmin, transparent 40vmin),
+    radial-gradient(circle at 20% 82%, var(--kuning-muda) 0, rgb(255 230 128 / .75) 24vmin, transparent 50vmin),
+    #fff;
+}
+.hemat .kaca { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hemat dialog.kaca, .hemat #layar-masuk { background: #fffdf5; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hemat #layar-teman.tersambung, .hemat .pip #layar-aku { background: var(--gelap); }
+.hemat #layar-teman.buram video { filter: none; opacity: 0; }
+.hemat #layar-teman.tersambung.buram .tengah { background: var(--kuning-pucat); }
+
+/* Tinggi chat pilihan pengguna, mengalahkan ukuran bawaan di atas */
+#chat.diatur, #chat.terlipat { flex: none; }
+#chat.diatur #pesan { flex: none; height: min(var(--tinggi-chat), var(--chat-terbesar, 45dvh)); }
+#chat.terlipat { overflow: visible; }
+#chat.terlipat #pesan { display: none; }
+#chat.terlipat #kepala-chat { border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/* "Kurangi gerakan" di pengaturan perangkat: hanya pudaran, tanpa yang bergeser atau berputar */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-property: opacity !important; }
+  .cahaya { display: none; }
+  dialog.kaca, dialog.kaca[open] { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .kaca, .alat .ikon, dialog { background: #fffdf5; backdrop-filter: none; -webkit-backdrop-filter: none; } }

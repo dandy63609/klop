@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin Klop</title>
+  <link rel="icon" href="/klop.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/admin.css">
+</head>
+<body class="admin">
+  <main id="masuk" class="kaca kotak">
+    <h1 class="logo"><img src="/klop.svg" alt="" width="46" height="46">Admin</h1>
+    <form id="form-kode">
+      <label class="isian">Kode admin <input id="kode" type="password" required autocomplete="current-password"></label>
+      <button class="utama">Buka</button>
+      <p id="galat-kode" class="galat" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="isi" hidden>
+    <header>
+      <strong class="logo"><img src="/klop.svg" alt="" width="28" height="28">Admin</strong>
+      <span id="angka" role="status"></span>
+      <button id="keluar">Keluar</button>
+    </header>
+    <p id="galat" class="galat" role="alert"></p>
+
+    <section aria-labelledby="j1">
+      <h2 id="j1">Perlu ditinjau</h2>
+      <ul id="dilaporkan"></ul>
+    </section>
+
+    <section aria-labelledby="j2">
+      <h2 id="j2">Sedang diblokir</h2>
+      <ul id="diblokir"></ul>
+    </section>
+
+    <section aria-labelledby="j5">
+      <h2 id="j5">Sudah ditinjau</h2>
+      <p class="kecil">Orang di sini tetap tidak dipertemukan dengan pelapornya, sampai laporannya dibatalkan.</p>
+      <ul id="ditinjau"></ul>
+    </section>
+
+    <section class="kaca kotak" aria-labelledby="j3">
+      <h2 id="j3">Blokir lewat email</h2>
+      <form id="form-blokir">
+        <label class="isian">Email kampus <input id="email" type="email" required maxlength="120" autocomplete="off"></label>
+        <label class="isian">Lama
+          <select id="hari"><option value="1">1 hari</option><option value="7" selected>7 hari</option><option value="30">30 hari</option><option value="0">Permanen</option></select>
+        </label>
+        <button class="utama">Blokir</button>
+      </form>
+    </section>
+
+    <section class="kaca kotak" aria-labelledby="j4">
+      <h2 id="j4">Hapus data seseorang</h2>
+      <p class="kecil">Untuk orang yang meminta datanya dihapus. Pastikan permintaannya datang dari email kampusnya sendiri.</p>
+      <form id="form-hapus">
+        <label class="isian">Email kampus <input id="email-hapus" type="email" required maxlength="120" autocomplete="off"></label>
+        <button>Hapus semua datanya</button>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="/src/admin.js"></script>
+</body>
+</html>
