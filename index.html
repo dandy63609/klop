@@ -76,36 +76,75 @@
   </main>
 
   <!-- 2. Jendela verifikasi kampus, dibuka saat ingin mendapatkan lencana terverifikasi -->
-  <dialog id="layar-masuk" class="kaca" aria-labelledby="judul-masuk">
-    <button type="button" id="tutup-masuk" class="ikon" aria-label="Tutup" title="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="judul-masuk">Verifikasi akun kampus</h2>
-    <p>Masuk dengan email kampusmu untuk menampilkan nama kampus dan lencana terverifikasi.</p>
-    <form id="form-masuk">
-      <div class="isian">
-        <label for="kampus">Kampus</label>
-        <div class="pilihan">
-          <span id="tanda-kampus"></span>
-          <input id="kampus" role="combobox" aria-expanded="false" aria-controls="daftar-kampus" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ketik atau pilih kampusmu">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          <ul id="daftar-kampus" class="kaca" role="listbox" aria-label="Daftar kampus" hidden></ul>
+  <dialog id="layar-masuk" aria-labelledby="judul-masuk">
+    <div class="kartu-masuk kaca">
+      <div class="gagang-masuk" aria-hidden="true"></div>
+      <div class="sampul-masuk">
+        <button type="button" id="tutup-masuk" class="ikon" aria-label="Tutup" title="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="baris-pil" aria-hidden="true">
+          <span class="pil-sampul"><svg viewBox="0 0 24 24"><path class="isi" d="M12 2.2l2.3 1.7 2.8-.2 1.3 2.5 2.5 1.3-.2 2.8 1.7 2.3-1.7 2.3.2 2.8-2.5 1.3-1.3 2.5-2.8-.2L12 21.8l-2.3-1.7-2.8.2-1.3-2.5-2.5-1.3.2-2.8-1.7-2.3 1.7-2.3-.2-2.8 2.5-1.3 1.3-2.5 2.8.2L12 2.2z"/><path class="centang-ikon" d="M8.6 12.3l2.3 2.3 4.7-5"/></svg><span>Terverifikasi</span></span>
+          <span class="pil-sampul"><svg viewBox="0 0 24 24"><path d="M12 4L2 9l10 5 10-5-10-5z"/><path d="M6 11v5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5"/></svg><span>Kampus .ac.id</span></span>
+        </div>
+        <div class="judul-sampul">
+          <img src="/klop.svg" alt="" width="34" height="34">
+          <div>
+            <h2 id="judul-masuk">Verifikasi akun</h2>
+            <p>Tampilkan kampus &amp; lencana biru di profilmu.</p>
+          </div>
         </div>
       </div>
-      <p id="info-kampus" role="status"></p>
-      <label class="isian" id="baris-kode" hidden>Kode uji coba <input id="kode" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
-      <label class="centang"><input id="dewasa" type="checkbox" required> <span>Umurku 18 tahun atau lebih, dan aku setuju dengan <a href="/aturan" target="_blank">aturan dan privasi</a> Klop</span></label>
-      <div id="masuk-google" hidden>
-        <div id="tombol-google"></div>
-        <button type="button" id="buka-email" hidden>Masuk dengan email</button>
-      </div>
-      <label class="isian" id="baris-email" hidden>Email kampus <input id="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" autocorrect="off" enterkeyhint="go" placeholder="nama@students.unnes.ac.id"></label>
-      <button type="button" id="kirim-kode" hidden>Kirim kode</button>
-      <label class="isian" id="baris-kode-email" hidden>Kode 6 angka dari email <input id="kode-email" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="go" title="6 angka"></label>
-      <p id="info-kode" class="kecil" role="status" hidden></p>
-      <p id="akun" hidden><strong></strong> <button type="button" id="ganti-akun">Ganti akun</button></p>
-      <button class="utama" id="tombol-masuk" disabled>Masuk &amp; verifikasi</button>
-      <p id="galat" role="alert"></p>
-      <p class="kecil">Orang yang dipasangkan denganmu langsung melihat dan mendengarmu, serta melihat kampusmu yang terverifikasi.</p>
-    </form>
+
+      <form id="form-masuk">
+        <section class="bagian-masuk" aria-labelledby="bagian-profil">
+          <h3 class="judul-bagian" id="bagian-profil">Detail Profil</h3>
+          <div class="isian">
+            <label for="kampus">Kampus</label>
+            <div class="pilihan">
+              <span id="tanda-kampus"></span>
+              <input id="kampus" role="combobox" aria-expanded="false" aria-controls="daftar-kampus" aria-autocomplete="list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Ketik atau pilih kampusmu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              <ul id="daftar-kampus" class="kaca" role="listbox" aria-label="Daftar kampus" hidden></ul>
+            </div>
+          </div>
+          <p id="info-kampus" role="status"></p>
+
+          <fieldset class="isian baris-gender">
+            <legend>Jenis kelamin</legend>
+            <div class="pilih-gender">
+              <label class="pil-gender">
+                <input type="radio" name="gender" id="gender-l" value="L" required>
+                <span>Laki-laki</span>
+              </label>
+              <label class="pil-gender">
+                <input type="radio" name="gender" id="gender-p" value="P">
+                <span>Perempuan</span>
+              </label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="bagian-masuk" aria-labelledby="bagian-verifikasi">
+          <h3 class="judul-bagian" id="bagian-verifikasi">Verifikasi Kampus</h3>
+          <label class="isian" id="baris-kode" hidden>Kode uji coba <input id="kode" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
+          <div id="masuk-google" hidden>
+            <div id="tombol-google"></div>
+            <button type="button" id="buka-email" hidden>Masuk dengan email</button>
+          </div>
+          <label class="isian" id="baris-email" hidden>Email kampus <input id="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" autocorrect="off" enterkeyhint="go" placeholder="nama@students.unnes.ac.id"></label>
+          <button type="button" id="kirim-kode" hidden>Kirim kode</button>
+          <label class="isian" id="baris-kode-email" hidden>Kode 6 angka dari email <input id="kode-email" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="go" title="6 angka"></label>
+          <p id="info-kode" class="kecil" role="status" hidden></p>
+          <p id="akun" hidden><strong></strong> <button type="button" id="ganti-akun">Ganti akun</button></p>
+          <label class="centang"><input id="dewasa" type="checkbox" required> <span>Umurku 18 tahun atau lebih, dan aku setuju dengan <a href="/aturan" target="_blank">aturan dan privasi</a> Klop</span></label>
+          <p id="galat" role="alert"></p>
+          <p class="kecil catatan-masuk">Teman ngobrolmu hanya melihat kampus terverifikasi dan jenis kelaminmu, bukan emailmu.</p>
+        </section>
+      </form>
+    </div>
+
+    <div class="aksi-masuk">
+      <button type="submit" form="form-masuk" class="utama" id="tombol-masuk" disabled>Masuk &amp; verifikasi</button>
+    </div>
   </dialog>
 
   <!-- Ditanya dulu sebelum meninggalkan obrolan, supaya tidak terputus karena salah tekan -->

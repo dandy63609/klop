@@ -8,11 +8,14 @@ import { pertanyaanKe } from './pertanyaan.js';
 import { DALAM_APLIKASI, PONSEL, tingkatAwal, Video } from './video.js';
 
 const $ = (id) => document.getElementById(id);
+const GENDER_TEKS = { L: 'Laki-laki', P: 'Perempuan' };
 let ws;
 let kampusAku;
 let kampusTeman;
 let terverifikasiAku = false;
 let terverifikasiTeman = false;
+let genderAku = null;
+let genderTeman = null;
 let langsungCari = false; // setelah menekan Mulai dari layar awal, langsung mulai mencari begitu masuk & kamera siap
 let tiketTamu = bacaIngatanTamu();
 let bisaVideo = false;
@@ -84,6 +87,8 @@ function keTamu(judul = 'Ketemu mahasiswa dari kampus lain', catatan = 'Langsung
   langsungCari = false;
   terverifikasiAku = false;
   terverifikasiTeman = false;
+  genderAku = null;
+  genderTeman = null;
   sesi = null;
   video.putus();
   if ($('dialog-lapor').open) $('dialog-lapor').close('');
@@ -101,9 +106,10 @@ function elemen(tag, kelas, teks) {
   return el;
 }
 
-function isiLabel(id, kampus, terverifikasi = false) {
+function isiLabel(id, kampus, terverifikasi = false, gender = null) {
   const isi = [buatLogo(kampus), elemen('strong', '', kampus.singkat)];
   if (terverifikasi) isi.push(buatLencanaVerifikasi());
+  if (gender && GENDER_TEKS[gender]) isi.push(elemen('span', 'tag-gender', GENDER_TEKS[gender]));
   isi.push(elemen('span', 'nama-lengkap', kampus.lengkap));
   $(id).replaceChildren(...isi);
 }
@@ -320,8 +326,8 @@ function cekMengetik() {
   document.documentElement.classList.toggle('mengetik', terbuka && document.activeElement === $('teks'));
   // Daftar kampus muncul di bawah kotaknya, jadi geser kotaknya ke atas supaya daftarnya tidak tertutup papan ketik.
   if (document.activeElement !== $('kampus') || !(terbuka || document.documentElement.classList.contains('ketik'))) return;
-  const jendela = $('layar-masuk');
-  jendela.scrollTop += $('kampus').getBoundingClientRect().top - jendela.getBoundingClientRect().top - (terbuka && innerHeight >= 400 ? 104 : visualViewport?.height < 200 ? 8 : 40);
+  const jendela = $('layar-masuk').querySelector('.kartu-masuk');
+  if (jendela) jendela.scrollTop += $('kampus').getBoundingClientRect().top - jendela.getBoundingClientRect().top - (terbuka && innerHeight >= 400 ? 104 : visualViewport?.height < 200 ? 8 : 40);
 }
 cekMengetik();
 for (const kejadian of ['resize', 'focusin', 'focusout']) addEventListener(kejadian, () => requestAnimationFrame(cekMengetik));
@@ -745,7 +751,8 @@ const terima = {
     if (menyambung) return tersambungLagi(d);
     kampusAku = d.aku.kampus;
     terverifikasiAku = Boolean(d.aku.terverifikasi);
-    isiLabel('label-aku', kampusAku, terverifikasiAku);
+    genderAku = d.aku.gender ?? null;
+    isiLabel('label-aku', kampusAku, terverifikasiAku, genderAku);
     sesi = null;
     $('layar-masuk').close();
     kosongkanChat();
@@ -782,9 +789,11 @@ const terima = {
     ubahKeadaan('ngobrol', bisaVideo ? 'Menyambungkan' : 'Terhubung');
     kampusTeman = d.teman.kampus;
     terverifikasiTeman = Boolean(d.teman.terverifikasi);
-    isiLabel('label-teman', kampusTeman, terverifikasiTeman);
+    genderTeman = d.teman.gender ?? null;
+    isiLabel('label-teman', kampusTeman, terverifikasiTeman, genderTeman);
+    const teksGender = genderTeman && GENDER_TEKS[genderTeman] ? ' · ' + GENDER_TEKS[genderTeman] : '';
     tambahSistem(
-      terverifikasiTeman ? 'Terhubung dengan ' + kampusTeman.singkat : 'Terhubung dengan tamu (belum terverifikasi)',
+      terverifikasiTeman ? `Terhubung dengan ${kampusTeman.singkat}${teksGender}` : 'Terhubung dengan tamu (belum terverifikasi)',
       kampusTeman,
       terverifikasiTeman,
     );
@@ -1006,6 +1015,7 @@ async function siapkanMasuk() {
     if (ingatan) {
       $('kode').value = ingatan.kode ?? '';
       if (tanpaDomain(ingatan.kampus)) kampusIngatan = ingatan.kampus;
+      aturGender(ingatan.gender ?? '');
       $('dewasa').checked = ingatan.setuju === ATURAN;
       pakaiAkun(ingatan.tiket, ingatan.email);
     }
@@ -1140,10 +1150,13 @@ function lepasAkun() {
   cekEmail();
 }
 
+function genderTerpilih() { return document.querySelector('input[name="gender"]:checked')?.value ?? ''; }
+function aturGender(g) { for (const r of document.querySelectorAll('input[name="gender"]')) r.checked = r.value === g; }
+
 // Tanda pengenal dari server, disimpan hanya di browser ini supaya tidak perlu Google atau kode tiap kali masuk.
 function simpanIngatan(bukti) {
   const email = $('email').value.trim();
-  try { localStorage.setItem('klop-masuk', JSON.stringify({ tiket: bukti, email, kampus: kampusTerpilih(), kode: $('kode').value.trim(), setuju: ATURAN })); } catch { /* penyimpanan dimatikan */ }
+  try { localStorage.setItem('klop-masuk', JSON.stringify({ tiket: bukti, email, kampus: kampusTerpilih(), gender: genderTerpilih(), kode: $('kode').value.trim(), setuju: ATURAN })); } catch { /* penyimpanan dimatikan */ }
   $('kode-email').value = kodeUntuk = '';
   pakaiAkun(bukti, email);
 }
@@ -1216,11 +1229,13 @@ $('kode-email').addEventListener('input', () => {
 });
 $('ganti-akun').addEventListener('click', lepasAkun);
 $('tutup-masuk').addEventListener('click', () => $('layar-masuk').close());
+$('layar-masuk').addEventListener('click', (e) => { if (e.target === $('layar-masuk')) $('layar-masuk').close(); });
 function keluar() {
   lepasKoneksi();
   laporanTertunda = null;
   lepasAkun();
   try { localStorage.removeItem('klop-kamera'); } catch { /* penyimpanan dimatikan */ }
+  aturGender('');
   $('dewasa').checked = false;
   keTamu();
   matikanKamera();
@@ -1238,7 +1253,7 @@ function kirimMasuk(autoCari = false) {
   langsungCari = autoCari;
   $('galat').textContent = '';
   berhentiSambung();
-  sambung({ kampus: kampusTerpilih(), email: $('email').value.trim(), tiket, kodeEmail: tiket ? undefined : $('kode-email').value, kode: $('kode').value.trim(), dewasa: $('dewasa').checked });
+  sambung({ kampus: kampusTerpilih(), gender: genderTerpilih(), email: $('email').value.trim(), tiket, kodeEmail: tiket ? undefined : $('kode-email').value, kode: $('kode').value.trim(), dewasa: $('dewasa').checked });
 }
 $('form-masuk').addEventListener('submit', (e) => { e.preventDefault(); kirimMasuk(false); });
 

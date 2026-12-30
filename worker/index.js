@@ -213,6 +213,7 @@ export class Lobi extends DurableObject {
     let email = '';
     let kampus = null;
     let terverifikasi = false;
+    let gender = null;
     let ingat = null;
     let ingatTamu = null;
 
@@ -225,7 +226,8 @@ export class Lobi extends DurableObject {
       email = rapikanEmail(data.email);
       let tiket = {};
       const dipastikan = Boolean(cara.google || cara.email);
-      if (dipastikan && data.dewasa === true && (!cara.kode || data.kode === this.env.TEST_CODE)) {
+      const punyaGenderAtauPengenal = Boolean(genderSah(data.gender) || (typeof data.tiket === 'string' && data.tiket.startsWith('klop.')));
+      if (dipastikan && data.dewasa === true && punyaGenderAtauPengenal && (!cara.kode || data.kode === this.env.TEST_CODE)) {
         if (aku.memeriksa) return; // satu pemeriksaan sekali waktu
         this.ubah(ws, { memeriksa: true });
         tiket = await this.pastikan(data, cara);
@@ -233,12 +235,14 @@ export class Lobi extends DurableObject {
         aku.memeriksa = false;
         this.ubah(ws, { memeriksa: false });
       }
+      gender = genderSah(data.gender) ?? genderSah(tiket.gender);
       kampus = email.length <= 120 ? kampusTampil(email, String(data.kampus ?? '')) : null;
 
       let gagal = '';
       if (cara.kode && (!this.env.TEST_CODE || this.env.TEST_CODE === 'tanpa-kode')) gagal = 'Server belum punya kode uji coba.';
       else if (cara.kode && data.kode !== this.env.TEST_CODE) gagal = 'Kode uji coba salah.';
       else if (data.dewasa !== true) gagal = 'Kamu harus berumur 18 tahun atau lebih.';
+      else if (!gender) gagal = 'Pilih jenis kelaminmu dulu.';
       else if (tiket.gagal) gagal = tiket.gagal;
       else if (!kampus) gagal = dipastikan ? `${email} bukan email kampus. Pilih akun kampusmu.` : 'Pakai email kampusmu, misalnya nama@students.unnes.ac.id.';
       else if (data.kampus && !tanpaDomain(data.kampus) && data.kampus !== kampus.kunci) gagal = `Email itu dari ${kampus.singkat}, tidak cocok dengan kampus yang dipilih.`;
@@ -253,7 +257,7 @@ export class Lobi extends DurableObject {
 
       terverifikasi = true;
       // ingat = tanda pengenal untuk perangkat ini, supaya lain kali tidak perlu Google atau kode lagi.
-      ingat = dipastikan ? await this.buatPengenal(email) : null;
+      ingat = dipastikan ? await this.buatPengenal(email, gender) : null;
     }
 
     const blokir = this.blokirAktif(email);
@@ -263,9 +267,9 @@ export class Lobi extends DurableObject {
     const tadi = typeof data.sambung === 'string' ? this.ambilObrolan(email, data.sambung, aku.id) : null;
     ws.serializeAttachment({
       riwayat: this.riwayatDari(email), teman: null, terakhir: null, status: 'lobi', video: false, sinyal: 0, ...tadi,
-      id: aku.id, email, kampus, terverifikasi, mulai: 0, jumlah: 0, situs: aku.situs, lokal: aku.lokal, kontak: Date.now(), versi: data.versi === 2 ? 2 : 1,
+      id: aku.id, email, kampus, terverifikasi, gender, mulai: 0, jumlah: 0, situs: aku.situs, lokal: aku.lokal, kontak: Date.now(), versi: data.versi === 2 ? 2 : 1,
     });
-    this.kirim(ws, { jenis: 'masuk', aku: { kampus, terverifikasi }, bisaVideo: this.bisaVideo(aku), ingat, ingatTamu, lanjut: Boolean(tadi) });
+    this.kirim(ws, { jenis: 'masuk', aku: { kampus, terverifikasi, gender }, bisaVideo: this.bisaVideo(aku), ingat, ingatTamu, lanjut: Boolean(tadi) });
     this.umumkanJumlah();
   }
 
@@ -279,9 +283,9 @@ export class Lobi extends DurableObject {
     return { gagal: 'Pastikan dulu emailmu.', ulang: true };
   }
 
-  // Isinya hanya email dan masa berlaku, disimpan di browser orangnya sendiri. Server tidak menyimpan apa-apa.
-  async buatPengenal(email) {
-    const isi = btoa(JSON.stringify([email, Date.now() + INGAT_HARI * 86400000]));
+  // Isinya hanya email, masa berlaku, dan jenis kelamin, disimpan di browser orangnya sendiri. Server tidak menyimpan apa-apa.
+  async buatPengenal(email, gender = null) {
+    const isi = btoa(JSON.stringify([email, Date.now() + INGAT_HARI * 86400000, gender]));
     return `klop.${isi}.${await this.samar('pengenal', isi)}`;
   }
 
@@ -289,8 +293,8 @@ export class Lobi extends DurableObject {
     const ulangi = { gagal: 'Sudah lama tidak masuk. Pastikan emailmu sekali lagi.', ulang: true };
     const [, isi, tanda] = teks.split('.');
     if (!isi || !await kodeSama(tanda, await this.samar('pengenal', isi))) return ulangi;
-    const [email, sampai] = JSON.parse(atob(isi));
-    return sampai > Date.now() ? { email } : ulangi;
+    const [email, sampai, gender] = JSON.parse(atob(isi));
+    return sampai > Date.now() ? { email, gender: genderSah(gender) } : ulangi;
   }
 
   // Pengenal sementara untuk tamu tanpa akun, supaya sambung ulang, laporan, dan blokir tetap berjalan.
@@ -418,8 +422,8 @@ export class Lobi extends DurableObject {
     const ingat = (orang, lawan) => [{ sesi, email: lawan.email }, ...orang.riwayat].slice(0, 3);
     this.ubah(ws, { status: 'ngobrol', teman: dia.id, terakhir: dia.id, sesi, video, sinyal: 0, ulang: 0, ulangPada: 0, riwayat: ingat(aku, dia) });
     this.ubah(teman, { status: 'ngobrol', teman: aku.id, terakhir: aku.id, sesi, video, sinyal: 0, ulang: 0, ulangPada: 0, riwayat: ingat(dia, aku) });
-    this.kirim(ws, { jenis: 'ketemu', sesi, nomor: aku.nomor, teman: { kampus: dia.kampus, terverifikasi: Boolean(dia.terverifikasi) } });
-    this.kirim(teman, { jenis: 'ketemu', sesi, nomor: dia.nomor, teman: { kampus: aku.kampus, terverifikasi: Boolean(aku.terverifikasi) } });
+    this.kirim(ws, { jenis: 'ketemu', sesi, nomor: aku.nomor, teman: { kampus: dia.kampus, terverifikasi: Boolean(dia.terverifikasi), gender: dia.gender ?? null } });
+    this.kirim(teman, { jenis: 'ketemu', sesi, nomor: dia.nomor, teman: { kampus: aku.kampus, terverifikasi: Boolean(aku.terverifikasi), gender: aku.gender ?? null } });
     if (video) await this.mulaiVideo(ws, teman, sesi);
   }
 
@@ -781,6 +785,7 @@ export class Lobi extends DurableObject {
 function rapikanEmail(email) { return String(email ?? '').trim().toLowerCase().replace(/\+[^@]*(?=@)/, ''); }
 const adalahTamu = (id) => /^tamu:[a-f0-9]{12}$/.test(String(id ?? ''));
 const kampusDariIdentitas = (id) => (adalahTamu(id) ? KAMPUS_TAMU : kampusDariEmail(id));
+const genderSah = (g) => (g === 'L' || g === 'P' ? g : null);
 
 // 6 angka acak, semua kemungkinan sama besar
 function angkaAcak() {
