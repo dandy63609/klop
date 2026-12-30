@@ -44,9 +44,9 @@
     </section>
 
     <section class="kaca kotak" aria-labelledby="j3">
-      <h2 id="j3">Blokir lewat email</h2>
+      <h2 id="j3">Blokir lewat email atau ID tamu</h2>
       <form id="form-blokir">
-        <label class="isian">Email kampus <input id="email" type="email" required maxlength="120" autocomplete="off"></label>
+        <label class="isian">Email kampus atau ID tamu <input id="email" type="text" required maxlength="120" autocomplete="off" placeholder="nama@kampus.ac.id atau tamu:..."></label>
         <label class="isian">Lama
           <select id="hari"><option value="1">1 hari</option><option value="7" selected>7 hari</option><option value="30">30 hari</option><option value="0">Permanen</option></select>
         </label>
@@ -58,7 +58,7 @@
       <h2 id="j4">Hapus data seseorang</h2>
       <p class="kecil">Untuk orang yang meminta datanya dihapus. Pastikan permintaannya datang dari email kampusnya sendiri.</p>
       <form id="form-hapus">
-        <label class="isian">Email kampus <input id="email-hapus" type="email" required maxlength="120" autocomplete="off"></label>
+        <label class="isian">Email kampus atau ID tamu <input id="email-hapus" type="text" required maxlength="120" autocomplete="off" placeholder="nama@kampus.ac.id atau tamu:..."></label>
         <button>Hapus semua datanya</button>
       </form>
     </section>

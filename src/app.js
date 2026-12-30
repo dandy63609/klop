@@ -1,7 +1,7 @@
 // TAMPILAN (berjalan di browser)
 import { BUKAN_GOOGLE, daftarKampus, kampusDariEmail, pasangLengkap, tanpaDomain } from '../shared/kampus.js';
 import { balikKartu, gerak, gulir, HALUS, naik } from './gerak.js';
-import { buatLogo } from './logo.js';
+import { buatLencanaVerifikasi, buatLogo } from './logo.js';
 import { Pemeriksa } from './periksa.js';
 import { pilihKampus } from './pilih-kampus.js';
 import { pertanyaanKe } from './pertanyaan.js';
@@ -11,6 +11,10 @@ const $ = (id) => document.getElementById(id);
 let ws;
 let kampusAku;
 let kampusTeman;
+let terverifikasiAku = false;
+let terverifikasiTeman = false;
+let langsungCari = false; // setelah menekan Mulai dari layar awal, langsung mulai mencari begitu masuk & kamera siap
+let tiketTamu = bacaIngatanTamu();
 let bisaVideo = false;
 let kameraNyala = true; // false kalau dimatikan lewat tombol kamera
 let statusKamera = 'belum'; // 'belum' diminta, 'menunggu' izin, 'nyala', 'gagal' atau 'mati'
@@ -73,10 +77,13 @@ function aturLapor() {
   $('tombol-lapor').ariaLabel = nama;
 }
 
-// Kembali ke layar awal, dan harus masuk lagi untuk mulai. Kameranya tetap menyala, hanya untuk dilihat sendiri.
-function keTamu(judul = 'Ketemu mahasiswa dari kampus lain', catatan = 'Khusus mahasiswa 18+. Email kampus dicek, video disaring otomatis, dan mereka hanya tahu kampusmu.') {
+// Kembali ke layar awal. Kameranya tetap menyala, hanya untuk dilihat sendiri.
+function keTamu(judul = 'Ketemu mahasiswa dari kampus lain', catatan = 'Langsung tekan Mulai untuk ngobrol sebagai tamu (18+), atau verifikasi email kampus untuk dapat lencana terverifikasi.') {
   batalJeda();
   berhentiSambung();
+  langsungCari = false;
+  terverifikasiAku = false;
+  terverifikasiTeman = false;
   sesi = null;
   video.putus();
   if ($('dialog-lapor').open) $('dialog-lapor').close('');
@@ -94,8 +101,11 @@ function elemen(tag, kelas, teks) {
   return el;
 }
 
-function isiLabel(id, kampus) {
-  $(id).replaceChildren(buatLogo(kampus), elemen('strong', '', kampus.singkat), elemen('span', '', kampus.lengkap));
+function isiLabel(id, kampus, terverifikasi = false) {
+  const isi = [buatLogo(kampus), elemen('strong', '', kampus.singkat)];
+  if (terverifikasi) isi.push(buatLencanaVerifikasi());
+  isi.push(elemen('span', 'nama-lengkap', kampus.lengkap));
+  $(id).replaceChildren(...isi);
 }
 
 // Pesan orang ditemani logo kampusnya. Pesan sistem boleh berlogo juga.
@@ -110,10 +120,11 @@ function tambahPesan(dariku, teks) {
   if (!dariku && document.hidden) document.title = `(${++belumDilihat}) Pesan baru di Klop`;
 }
 
-function tambahSistem(teks, kampus) {
+function tambahSistem(teks, kampus, terverifikasi = false) {
   const baris = elemen('div', 'sistem', '');
   if (kampus) baris.append(buatLogo(kampus));
   baris.append(elemen('span', '', teks));
+  if (terverifikasi) baris.append(buatLencanaVerifikasi('Terverifikasi'));
   tambah(baris);
 }
 
@@ -283,8 +294,11 @@ function tampilkanTopik(nomor) {
   tambah(kartu);
 }
 
-function siap(judul = 'Siap?', catatan = 'Tekan Mulai. Begitu dipasangkan, kalian langsung saling melihat.') {
-  ubahKeadaan('siap', judul, bisaVideo ? catatan : 'Video belum aktif di sini, jadi kalian ngobrol lewat chat di bawah.');
+function siap(judul = 'Siap?', catatan) {
+  const keterangan = catatan ?? (terverifikasiAku
+    ? 'Tekan Mulai. Begitu dipasangkan, kalian langsung saling melihat.'
+    : 'Tekan Mulai untuk ngobrol sebagai tamu, atau tekan Verifikasi di atas untuk dapat lencana kampus.');
+  ubahKeadaan('siap', judul, bisaVideo ? keterangan : 'Video belum aktif di sini, jadi kalian ngobrol lewat chat di bawah.');
 }
 
 // Papan ketik iPhone menutupi halaman dan mendorongnya ke atas, sehingga video teman hilang dari layar.
@@ -563,13 +577,18 @@ function aturKameraku(status = statusKamera, galat = galatKamera) {
 
 // Dipanggil setelah masuk: kameranya harus menyala dulu sebelum mulai mencari.
 async function bukaKamera() {
-  if (statusKamera === 'nyala') return siap();
+  if (statusKamera === 'nyala') return lanjutSetelahMasuk();
   ubahKeadaan('kamera', 'Izinkan Klop mengakses kamera');
   $('tombol-lanjut').disabled = true;
   const galat = await nyalakanKamera();
   if (keadaan !== 'kamera') return; // keburu keluar
   if (galat) ubahKeadaan('kamera', 'Kamera belum menyala', galat);
-  else siap();
+  else lanjutSetelahMasuk();
+}
+
+function lanjutSetelahMasuk() {
+  if (langsungCari) { langsungCari = false; return cari(); }
+  siap();
 }
 
 // Kunjungan pertama: tunggu orangnya menekan tombol, karena izin yang diminta tiba-tiba lebih sering ditolak.
@@ -634,6 +653,7 @@ function cari() {
 const PERGI = {
   lanjut: ['Cari teman baru?', 'Ya, cari yang baru', cari],
   berhenti: ['Akhiri obrolan ini?', 'Ya, akhiri', berhenti],
+  verifikasi: ['Akhiri obrolan untuk verifikasi?', 'Ya, verifikasi', () => bukaVerifikasi()],
   keluar: ['Keluar dari Klop?', 'Ya, keluar', keluar],
 };
 let mauPergi = null;
@@ -644,7 +664,9 @@ function pastikanPergi(cara) {
   if ($('dialog-pergi').open) return;
   mauPergi = { cara, sesi };
   $('judul-pergi').textContent = PERGI[cara][0];
-  $('info-pergi').textContent = `Obrolanmu dengan mahasiswa ${kampusTeman.singkat} akan berakhir, dan kalian belum tentu bertemu lagi.`;
+  $('info-pergi').textContent = terverifikasiTeman
+    ? `Obrolanmu dengan mahasiswa ${kampusTeman.singkat} akan berakhir, dan kalian belum tentu bertemu lagi.`
+    : 'Obrolanmu dengan tamu ini akan berakhir, dan kalian belum tentu bertemu lagi.';
   $('ya-pergi').textContent = PERGI[cara][1];
   $('dialog-pergi').returnValue = '';
   $('dialog-pergi').showModal();
@@ -719,23 +741,28 @@ function berhenti() {
 const terima = {
   masuk(d) {
     if (d.ingat) simpanIngatan(d.ingat);
+    if (d.ingatTamu) simpanIngatanTamu(d.ingatTamu);
     if (menyambung) return tersambungLagi(d);
     kampusAku = d.aku.kampus;
-    isiLabel('label-aku', kampusAku);
+    terverifikasiAku = Boolean(d.aku.terverifikasi);
+    isiLabel('label-aku', kampusAku, terverifikasiAku);
     sesi = null;
     $('layar-masuk').close();
     kosongkanChat();
     kirimLaporanTertunda();
     bisaVideo = d.bisaVideo;
+    aturKeluar();
     if (bisaVideo) { periksa.siapkan(); bukaKamera(); }
-    else { matikanKamera(); siap(); }
+    else { matikanKamera(); lanjutSetelahMasuk(); }
   },
   gagal(d) {
-    $('galat').textContent = d.teks;
+    const dariTamu = Boolean(d.tamu) && !$('layar-masuk').open;
     if (d.ulang) lepasAkun();
     const diusir = sudahMasuk();
-    if (keadaan !== 'tamu') keTamu();
     if (diusir) matikanKamera();
+    if (dariTamu) return keTamu('Tidak bisa masuk', d.teks);
+    $('galat').textContent = d.teks;
+    if (keadaan !== 'tamu') keTamu();
     bukaJendelaMasuk();
     $('galat').scrollIntoView({ block: 'nearest' });
   },
@@ -754,8 +781,13 @@ const terima = {
     berhentiPulih();
     ubahKeadaan('ngobrol', bisaVideo ? 'Menyambungkan' : 'Terhubung');
     kampusTeman = d.teman.kampus;
-    isiLabel('label-teman', kampusTeman);
-    tambahSistem('Terhubung dengan ' + kampusTeman.singkat, kampusTeman);
+    terverifikasiTeman = Boolean(d.teman.terverifikasi);
+    isiLabel('label-teman', kampusTeman, terverifikasiTeman);
+    tambahSistem(
+      terverifikasiTeman ? 'Terhubung dengan ' + kampusTeman.singkat : 'Terhubung dengan tamu (belum terverifikasi)',
+      kampusTeman,
+      terverifikasiTeman,
+    );
     tampilkanTopik(0);
     jagaKembali();
   },
@@ -877,7 +909,12 @@ function sambungLagi() {
   if (Date.now() - menyambung.sejak > BATAS_SAMBUNG) return keTamu('Koneksi terputus', 'Periksa internetmu, lalu tekan Mulai untuk menyambung lagi.');
   clearTimeout(menyambung.timer);
   menyambung.timer = setTimeout(() => {
-    sambung({ ...dataTerakhir, tiket: tiket ?? dataTerakhir.tiket, sambung: keadaan === 'ngobrol' ? sesi : undefined });
+    sambung({
+      ...dataTerakhir,
+      tiket: dataTerakhir.tamu ? undefined : (tiket ?? dataTerakhir.tiket),
+      tiketTamu: dataTerakhir.tamu ? (tiketTamu ?? dataTerakhir.tiketTamu) : undefined,
+      sambung: keadaan === 'ngobrol' ? sesi : undefined,
+    });
     menyambung.timer = setTimeout(sambungLagi, 8000); // koneksi baru ini juga tidak menjawab
   }, [200, 1000, 2000, 3000][menyambung.kali++] ?? 4000);
 }
@@ -912,7 +949,7 @@ addEventListener('online', () => cekKoneksi(3000));
 
 // Kampus dan email harus cocok. Kalau kampus belum dipilih, diisi otomatis dari email.
 let dipilihSendiri = false;
-const ATURAN = '2026-12-26'; // tanggal di halaman /aturan. Ganti kalau aturannya berubah, supaya semua orang menyetujuinya lagi.
+const ATURAN = '2026-12-30'; // tanggal di halaman /aturan. Ganti kalau aturannya berubah, supaya semua orang menyetujuinya lagi.
 let caraMasuk = { google: null, email: false, kode: true };
 let tiket = null; // bukti bahwa email itu benar milik orang ini: dari Google, atau dari kunjungan sebelumnya
 let pakaiEmail = false; // memilih kode email, bukan Google
@@ -978,18 +1015,31 @@ async function siapkanMasuk() {
 }
 let siapMasuk = siapkanMasuk();
 
-// Tombol Mulai saat belum masuk. Kalau perangkat ini sudah diingat, langsung masuk tanpa membuka jendela.
+// Tombol Mulai saat belum masuk: langsung mulai sebagai tamu tanpa daftar, atau otomatis masuk kalau punya akun terverifikasi yang diingat.
 async function mulaiMasuk() {
-  periksa.siapkan(); // pemeriksa videonya diunduh selagi orangnya mengisi formulir
+  periksa.siapkan(); // pemeriksa videonya diunduh selagi menyambung
+  if (keadaan !== 'tamu') return; // tombolnya ditekan dua kali
+  $('galat').textContent = '';
   if (!await siapMasuk && !await (siapMasuk = siapkanMasuk())) {
     if (keadaan === 'tamu') ubahKeadaan('tamu', 'Klop belum bisa dihubungi', 'Periksa internetmu, lalu tekan Mulai lagi.');
     return;
   }
-  if (keadaan !== 'tamu') return; // tombolnya ditekan dua kali
-  $('galat').textContent = '';
+  if (keadaan !== 'tamu') return;
   if (tiket && $('form-masuk').checkValidity()) {
     ubahKeadaan('masuk', 'Sebentar', 'Masuk sebagai ' + $('email').value);
-    return kirimMasuk();
+    return kirimMasuk(true);
+  }
+  ubahKeadaan('masuk', 'Sebentar', 'Menyambungkan ke Klop');
+  kirimMasukTamu(true);
+}
+
+// Tombol Verifikasi di bagian atas: buka jendela masuk email kampus kapan saja untuk mendapatkan lencana terverifikasi.
+async function bukaVerifikasi() {
+  langsungCari = false;
+  if (keadaan === 'ngobrol' || keadaan === 'cari' || keadaan === 'cek') berhenti();
+  $('galat').textContent = '';
+  if (!await siapMasuk && !await (siapMasuk = siapkanMasuk())) {
+    $('galat').textContent = 'Klop belum bisa dihubungi. Periksa internetmu, lalu coba lagi.';
   }
   bukaJendelaMasuk();
 }
@@ -1048,7 +1098,17 @@ function aturMasuk() {
   $('tombol-masuk').disabled = !(tiket || hanyaDiketik || (kodeTerkirim && /^\d{6}$/.test($('kode-email').value)));
 }
 
-function aturKeluar() { $('keluar').hidden = !tiket && !sudahMasuk(); }
+function aturKeluar() {
+  const diingat = typeof tiket === 'string' && tiket.startsWith('klop.') && $('form-masuk').checkValidity();
+  const terverifikasi = terverifikasiAku || (!sudahMasuk() && diingat);
+  const kampusTerverifikasi = terverifikasiAku ? kampusAku : kampusDariEmail($('email').value);
+  $('tombol-verifikasi').hidden = terverifikasi;
+  $('keluar').hidden = !terverifikasi;
+  $('status-akun').hidden = !terverifikasi || !kampusTerverifikasi;
+  if (terverifikasi && kampusTerverifikasi) {
+    $('status-akun').replaceChildren(buatLencanaVerifikasi(), elemen('span', '', kampusTerverifikasi.singkat));
+  }
+}
 
 function terimaAkun({ credential }) {
   // Dibaca hanya untuk ditampilkan. Yang menentukan sah atau tidaknya adalah server.
@@ -1096,6 +1156,16 @@ function bacaIngatan() {
     return typeof ingatan.tiket === 'string' && kampusDariEmail(ingatan.email) ? ingatan : null;
   } catch { return null; }
 }
+function simpanIngatanTamu(bukti) {
+  tiketTamu = bukti;
+  try { localStorage.setItem('klop-tamu', bukti); } catch { /* penyimpanan dimatikan */ }
+}
+function bacaIngatanTamu() {
+  try {
+    const bukti = localStorage.getItem('klop-tamu');
+    return typeof bukti === 'string' && bukti.startsWith('tamu.') ? bukti : null;
+  } catch { return null; }
+}
 
 async function mintaKode() {
   if (![$('kode'), $('email')].every((kotak) => kotak.reportValidity())) return;
@@ -1130,6 +1200,8 @@ async function mintaKode() {
   }, 500);
 }
 
+$('tombol-verifikasi').replaceChildren(buatLencanaVerifikasi(), elemen('span', '', 'Verifikasi'));
+$('tombol-verifikasi').addEventListener('click', () => pastikanPergi('verifikasi'));
 $('buka-email').addEventListener('click', () => { pakaiEmail = true; aturMasuk(); $('email').focus(); });
 $('kirim-kode').addEventListener('click', mintaKode);
 $('email').addEventListener('input', aturMasuk);
@@ -1155,12 +1227,20 @@ function keluar() {
 }
 $('keluar').addEventListener('click', () => pastikanPergi('keluar'));
 
-function kirimMasuk() {
+function kirimMasukTamu(autoCari = false) {
+  langsungCari = autoCari;
+  $('galat').textContent = '';
+  berhentiSambung();
+  sambung({ tamu: true, tiketTamu });
+}
+
+function kirimMasuk(autoCari = false) {
+  langsungCari = autoCari;
   $('galat').textContent = '';
   berhentiSambung();
   sambung({ kampus: kampusTerpilih(), email: $('email').value.trim(), tiket, kodeEmail: tiket ? undefined : $('kode-email').value, kode: $('kode').value.trim(), dewasa: $('dewasa').checked });
 }
-$('form-masuk').addEventListener('submit', (e) => { e.preventDefault(); kirimMasuk(); });
+$('form-masuk').addEventListener('submit', (e) => { e.preventDefault(); kirimMasuk(false); });
 
 $('form-pesan').addEventListener('submit', (e) => {
   e.preventDefault();

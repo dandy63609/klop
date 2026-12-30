@@ -455,6 +455,9 @@ export function pasangLengkap({ ADA, LAMA }) {
   }
 }
 
+// Identitas bawaan untuk pengunjung yang langsung mulai tanpa verifikasi email kampus.
+export const KAMPUS_TAMU = { kunci: 'tamu', singkat: 'Tamu', lengkap: 'Belum terverifikasi', domain: null };
+
 // Kampus tanpa domain yang diketahui tidak pernah dianggap berbeda dengan emailnya. Emailnya yang menentukan.
 export const tanpaDomain = (kunci) => String(kunci).startsWith('nama:');
 

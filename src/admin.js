@@ -1,6 +1,6 @@
 // HALAMAN ADMIN (/admin)
 // Melihat laporan dan memblokir orang. Kode admin hanya diingat selama tab ini terbuka.
-import { buatLogo } from './logo.js';
+import { buatLencanaVerifikasi, buatLogo } from './logo.js';
 
 const $ = (id) => document.getElementById(id);
 let kode = sessionStorage.getItem('kode') ?? '';
@@ -96,7 +96,9 @@ function kartu({ email, kampus }, keterangan) {
   const li = elemen('li', 'kaca kotak');
   const kepala = elemen('div', 'kepala');
   const teks = elemen('div', '');
-  teks.append(elemen('strong', '', email), elemen('span', '', keterangan));
+  const judul = elemen('strong', '', email);
+  if (kampus && kampus.kunci !== 'tamu') judul.append(' ', buatLencanaVerifikasi());
+  teks.append(judul, elemen('span', '', keterangan));
   kepala.append(buatLogo(kampus), teks);
   li.append(kepala);
   return li;

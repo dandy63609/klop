@@ -19,6 +19,8 @@
       <h1 class="logo"><img src="/klop.svg" alt="" width="28" height="28">Klop</h1>
       <span id="online" role="status"></span>
       <a href="/aturan" target="_blank">Aturan</a>
+      <span id="status-akun" hidden></span>
+      <button type="button" id="tombol-verifikasi" hidden>Verifikasi</button>
       <button id="keluar" hidden>Keluar</button>
     </header>
 
@@ -73,11 +75,11 @@
     </section>
   </main>
 
-  <!-- 2. Jendela masuk, terbuka saat menekan Mulai -->
+  <!-- 2. Jendela verifikasi kampus, dibuka saat ingin mendapatkan lencana terverifikasi -->
   <dialog id="layar-masuk" class="kaca" aria-labelledby="judul-masuk">
     <button type="button" id="tutup-masuk" class="ikon" aria-label="Tutup" title="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="judul-masuk">Masuk dulu, ya</h2>
-    <p>Klop khusus mahasiswa, jadi kami pastikan emailmu dari kampus.</p>
+    <h2 id="judul-masuk">Verifikasi akun kampus</h2>
+    <p>Masuk dengan email kampusmu untuk menampilkan nama kampus dan lencana terverifikasi.</p>
     <form id="form-masuk">
       <div class="isian">
         <label for="kampus">Kampus</label>
@@ -100,9 +102,9 @@
       <label class="isian" id="baris-kode-email" hidden>Kode 6 angka dari email <input id="kode-email" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" enterkeyhint="go" title="6 angka"></label>
       <p id="info-kode" class="kecil" role="status" hidden></p>
       <p id="akun" hidden><strong></strong> <button type="button" id="ganti-akun">Ganti akun</button></p>
-      <button class="utama" id="tombol-masuk" disabled>Masuk</button>
+      <button class="utama" id="tombol-masuk" disabled>Masuk &amp; verifikasi</button>
       <p id="galat" role="alert"></p>
-      <p class="kecil">Orang yang dipasangkan denganmu langsung melihat dan mendengarmu, tapi hanya tahu kampusmu.</p>
+      <p class="kecil">Orang yang dipasangkan denganmu langsung melihat dan mendengarmu, serta melihat kampusmu yang terverifikasi.</p>
     </form>
   </dialog>
 

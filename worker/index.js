@@ -5,7 +5,7 @@
 // Isi obrolan tidak pernah disimpan.
 // Video tidak lewat server ini. Server hanya membantu dua browser saling menemukan.
 import { DurableObject } from 'cloudflare:workers';
-import { daftarKampus, kampusDariEmail, kampusTampil, pasangLengkap, tanpaDomain } from '../shared/kampus.js';
+import { daftarKampus, KAMPUS_TAMU, kampusDariEmail, kampusTampil, pasangLengkap, tanpaDomain } from '../shared/kampus.js';
 import * as lengkap from '../shared/kampus-lengkap.js';
 import { periksaTiket } from './google.js';
 import { kirimKode } from './resend.js';
@@ -209,48 +209,63 @@ export class Lobi extends DurableObject {
   // ---------- Aksi ----------
 
   async masuk(ws, aku, data) {
-    const cara = caraMasuk(this.env);
-    let email = rapikanEmail(data.email);
-    let tiket = {};
-    const dipastikan = Boolean(cara.google || cara.email);
-    if (dipastikan && data.dewasa === true && (!cara.kode || data.kode === this.env.TEST_CODE)) {
-      if (aku.memeriksa) return; // satu pemeriksaan sekali waktu
-      this.ubah(ws, { memeriksa: true });
-      tiket = await this.pastikan(data, cara);
-      email = rapikanEmail(tiket.email);
-      aku.memeriksa = false;
-      this.ubah(ws, { memeriksa: false });
-    }
-    const kampus = email.length <= 120 ? kampusTampil(email, String(data.kampus ?? '')) : null;
+    const modeTamu = data.tamu === true;
+    let email = '';
+    let kampus = null;
+    let terverifikasi = false;
+    let ingat = null;
+    let ingatTamu = null;
 
-    let gagal = '';
-    if (cara.kode && (!this.env.TEST_CODE || this.env.TEST_CODE === 'tanpa-kode')) gagal = 'Server belum punya kode uji coba.';
-    else if (cara.kode && data.kode !== this.env.TEST_CODE) gagal = 'Kode uji coba salah.';
-    else if (data.dewasa !== true) gagal = 'Kamu harus berumur 18 tahun atau lebih.';
-    else if (tiket.gagal) gagal = tiket.gagal;
-    else if (!kampus) gagal = dipastikan ? `${email} bukan email kampus. Pilih akun kampusmu.` : 'Pakai email kampusmu, misalnya nama@students.unnes.ac.id.';
-    else if (data.kampus && !tanpaDomain(data.kampus) && data.kampus !== kampus.kunci) gagal = `Email itu dari ${kampus.singkat}, tidak cocok dengan kampus yang dipilih.`;
+    if (modeTamu) {
+      email = (await this.bacaPengenalTamu(data.tiketTamu)) ?? `tamu:${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      kampus = KAMPUS_TAMU;
+      ingatTamu = await this.buatPengenalTamu(email);
+    } else {
+      const cara = caraMasuk(this.env);
+      email = rapikanEmail(data.email);
+      let tiket = {};
+      const dipastikan = Boolean(cara.google || cara.email);
+      if (dipastikan && data.dewasa === true && (!cara.kode || data.kode === this.env.TEST_CODE)) {
+        if (aku.memeriksa) return; // satu pemeriksaan sekali waktu
+        this.ubah(ws, { memeriksa: true });
+        tiket = await this.pastikan(data, cara);
+        email = rapikanEmail(tiket.email);
+        aku.memeriksa = false;
+        this.ubah(ws, { memeriksa: false });
+      }
+      kampus = email.length <= 120 ? kampusTampil(email, String(data.kampus ?? '')) : null;
 
-    if (gagal) {
-      aku.salah += 1;
-      ws.serializeAttachment(aku);
-      this.kirim(ws, { jenis: 'gagal', teks: gagal, ulang: Boolean(tiket.ulang || (tiket.email && !kampus)) });
-      if (aku.salah >= 8) ws.close(1008, 'Terlalu banyak percobaan');
-      return;
+      let gagal = '';
+      if (cara.kode && (!this.env.TEST_CODE || this.env.TEST_CODE === 'tanpa-kode')) gagal = 'Server belum punya kode uji coba.';
+      else if (cara.kode && data.kode !== this.env.TEST_CODE) gagal = 'Kode uji coba salah.';
+      else if (data.dewasa !== true) gagal = 'Kamu harus berumur 18 tahun atau lebih.';
+      else if (tiket.gagal) gagal = tiket.gagal;
+      else if (!kampus) gagal = dipastikan ? `${email} bukan email kampus. Pilih akun kampusmu.` : 'Pakai email kampusmu, misalnya nama@students.unnes.ac.id.';
+      else if (data.kampus && !tanpaDomain(data.kampus) && data.kampus !== kampus.kunci) gagal = `Email itu dari ${kampus.singkat}, tidak cocok dengan kampus yang dipilih.`;
+
+      if (gagal) {
+        aku.salah += 1;
+        ws.serializeAttachment(aku);
+        this.kirim(ws, { jenis: 'gagal', teks: gagal, ulang: Boolean(tiket.ulang || (tiket.email && !kampus)) });
+        if (aku.salah >= 8) ws.close(1008, 'Terlalu banyak percobaan');
+        return;
+      }
+
+      terverifikasi = true;
+      // ingat = tanda pengenal untuk perangkat ini, supaya lain kali tidak perlu Google atau kode lagi.
+      ingat = dipastikan ? await this.buatPengenal(email) : null;
     }
 
     const blokir = this.blokirAktif(email);
-    if (blokir) return this.kirim(ws, { jenis: 'gagal', teks: teksBlokir(blokir) });
+    if (blokir) return this.kirim(ws, { jenis: 'gagal', teks: teksBlokir(blokir), tamu: modeTamu });
 
     // Menyambung lagi setelah koneksinya putus: teruskan obrolan yang tadi kalau temannya masih ada.
     const tadi = typeof data.sambung === 'string' ? this.ambilObrolan(email, data.sambung, aku.id) : null;
     ws.serializeAttachment({
       riwayat: this.riwayatDari(email), teman: null, terakhir: null, status: 'lobi', video: false, sinyal: 0, ...tadi,
-      id: aku.id, email, kampus, mulai: 0, jumlah: 0, situs: aku.situs, lokal: aku.lokal, kontak: Date.now(), versi: data.versi === 2 ? 2 : 1,
+      id: aku.id, email, kampus, terverifikasi, mulai: 0, jumlah: 0, situs: aku.situs, lokal: aku.lokal, kontak: Date.now(), versi: data.versi === 2 ? 2 : 1,
     });
-    // ingat = tanda pengenal untuk perangkat ini, supaya lain kali tidak perlu Google atau kode lagi.
-    const ingat = dipastikan ? await this.buatPengenal(email) : null;
-    this.kirim(ws, { jenis: 'masuk', aku: { kampus }, bisaVideo: this.bisaVideo(aku), ingat, lanjut: Boolean(tadi) });
+    this.kirim(ws, { jenis: 'masuk', aku: { kampus, terverifikasi }, bisaVideo: this.bisaVideo(aku), ingat, ingatTamu, lanjut: Boolean(tadi) });
     this.umumkanJumlah();
   }
 
@@ -276,6 +291,22 @@ export class Lobi extends DurableObject {
     if (!isi || !await kodeSama(tanda, await this.samar('pengenal', isi))) return ulangi;
     const [email, sampai] = JSON.parse(atob(isi));
     return sampai > Date.now() ? { email } : ulangi;
+  }
+
+  // Pengenal sementara untuk tamu tanpa akun, supaya sambung ulang, laporan, dan blokir tetap berjalan.
+  async buatPengenalTamu(id) {
+    const isi = btoa(JSON.stringify([id]));
+    return `tamu.${isi}.${await this.samar('pengenal-tamu', isi)}`;
+  }
+
+  async bacaPengenalTamu(teks) {
+    if (typeof teks !== 'string' || !teks.startsWith('tamu.')) return null;
+    const [, isi, tanda] = teks.split('.');
+    if (!isi || !tanda || !await kodeSama(tanda, await this.samar('pengenal-tamu', isi))) return null;
+    try {
+      const [id] = JSON.parse(atob(isi));
+      return adalahTamu(id) ? id : null;
+    } catch { return null; }
   }
 
   // Mengembalikan '' kalau kode terkirim, atau penjelasan kalau gagal.
@@ -387,8 +418,8 @@ export class Lobi extends DurableObject {
     const ingat = (orang, lawan) => [{ sesi, email: lawan.email }, ...orang.riwayat].slice(0, 3);
     this.ubah(ws, { status: 'ngobrol', teman: dia.id, terakhir: dia.id, sesi, video, sinyal: 0, ulang: 0, ulangPada: 0, riwayat: ingat(aku, dia) });
     this.ubah(teman, { status: 'ngobrol', teman: aku.id, terakhir: aku.id, sesi, video, sinyal: 0, ulang: 0, ulangPada: 0, riwayat: ingat(dia, aku) });
-    this.kirim(ws, { jenis: 'ketemu', sesi, nomor: aku.nomor, teman: { kampus: dia.kampus } });
-    this.kirim(teman, { jenis: 'ketemu', sesi, nomor: dia.nomor, teman: { kampus: aku.kampus } });
+    this.kirim(ws, { jenis: 'ketemu', sesi, nomor: aku.nomor, teman: { kampus: dia.kampus, terverifikasi: Boolean(dia.terverifikasi) } });
+    this.kirim(teman, { jenis: 'ketemu', sesi, nomor: dia.nomor, teman: { kampus: aku.kampus, terverifikasi: Boolean(aku.terverifikasi) } });
     if (video) await this.mulaiVideo(ws, teman, sesi);
   }
 
@@ -471,7 +502,7 @@ export class Lobi extends DurableObject {
     const teks = teksBlokir(this.blokirAktif(email));
     for (const ws of this.semua().filter((orang) => orang.deserializeAttachment().email === email)) {
       this.putuskan(ws);
-      this.kirim(ws, { jenis: 'gagal', teks });
+      this.kirim(ws, { jenis: 'gagal', teks, tamu: adalahTamu(email) });
       const { id, situs, lokal } = ws.deserializeAttachment();
       ws.serializeAttachment({ id, situs, lokal, status: 'tamu', salah: 0 });
       ws.close(1008, 'Diblokir');
@@ -494,7 +525,7 @@ export class Lobi extends DurableObject {
 
     const email = rapikanEmail(data.email);
     const tandai = (status) => this.sql("UPDATE laporan SET status = ? WHERE terlapor = ? AND status = 'baru'", status, email);
-    if (data.aksi !== 'lihat' && (email.length > 120 || !kampusDariEmail(email))) return { status: 400, galat: 'Itu bukan email kampus.' };
+    if (data.aksi !== 'lihat' && (email.length > 120 || !kampusDariIdentitas(email))) return { status: 400, galat: 'Itu bukan email kampus atau ID tamu.' };
 
     if (data.aksi === 'blokir') {
       if (![0, 1, 7, 30].includes(data.hari)) return { status: 400, galat: 'Lama blokir tidak dikenal.' };
@@ -535,7 +566,7 @@ export class Lobi extends DurableObject {
   ringkasan() {
     const orang = new Map();
     for (const l of this.sql("SELECT waktu, pelapor, terlapor, alasan FROM laporan WHERE status = 'baru' ORDER BY id DESC LIMIT 1000")) {
-      if (!orang.has(l.terlapor)) orang.set(l.terlapor, { email: l.terlapor, kampus: kampusDariEmail(l.terlapor), blokir: this.blokirAktif(l.terlapor) ?? null, laporan: [] });
+      if (!orang.has(l.terlapor)) orang.set(l.terlapor, { email: l.terlapor, kampus: kampusDariIdentitas(l.terlapor), blokir: this.blokirAktif(l.terlapor) ?? null, laporan: [] });
       orang.get(l.terlapor).laporan.push({ waktu: l.waktu, pelapor: l.pelapor, alasan: l.alasan });
     }
     const pelapor = (o) => new Set(o.laporan.map((l) => l.pelapor)).size;
@@ -545,9 +576,9 @@ export class Lobi extends DurableObject {
       ngobrol: semua.filter((s) => s === 'ngobrol').length,
       dilaporkan: [...orang.values()].map((o) => ({ ...o, pelapor: pelapor(o) })).sort((a, b) => b.pelapor - a.pelapor),
       ditinjau: this.sql("SELECT waktu, pelapor, terlapor, alasan, status FROM laporan WHERE status IN ('ditindak', 'abaikan') ORDER BY id DESC LIMIT 500")
-        .map((l) => ({ ...l, kampus: kampusDariEmail(l.terlapor) })),
+        .map((l) => ({ ...l, kampus: kampusDariIdentitas(l.terlapor) })),
       diblokir: this.sql('SELECT * FROM blokir WHERE sampai IS NULL OR sampai > ? ORDER BY mulai DESC LIMIT 500', hariLagi(0))
-        .map((b) => ({ ...b, kampus: kampusDariEmail(b.email) })),
+        .map((b) => ({ ...b, kampus: kampusDariIdentitas(b.email) })),
     };
   }
 
@@ -748,6 +779,8 @@ export class Lobi extends DurableObject {
 
 // nama+apa@kampus.ac.id sama dengan nama@kampus.ac.id, supaya blokir tidak mudah diakali.
 function rapikanEmail(email) { return String(email ?? '').trim().toLowerCase().replace(/\+[^@]*(?=@)/, ''); }
+const adalahTamu = (id) => /^tamu:[a-f0-9]{12}$/.test(String(id ?? ''));
+const kampusDariIdentitas = (id) => (adalahTamu(id) ? KAMPUS_TAMU : kampusDariEmail(id));
 
 // 6 angka acak, semua kemungkinan sama besar
 function angkaAcak() {

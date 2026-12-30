@@ -2,8 +2,8 @@
 
 Anonymous 1-on-1 chat between students at Indonesian campuses, by video,
 with a chat section under the cameras. The app is the first screen. New visitors turn on their camera with one tap; after that it opens by itself (only they see it).
-Pressing Mulai asks them to log in.
-People only see each other's face and campus, never a name or email.
+Pressing Mulai lets visitors start immediately as a guest (shown as "Tamu", without a verified badge), or they can press Verifikasi at any time to verify their `.ac.id` campus email and display their campus name with a verified badge.
+People only see each other's face and campus (or guest status), never a name or email.
 
 ## Run it on your laptop
 You need Node.js 22.19 or newer (check with `node -v`).
@@ -12,7 +12,7 @@ You need Node.js 22.19 or newer (check with `node -v`).
     npm run dev
 
 Open http://localhost:5173 in a normal window and again in an incognito window.
-Log in with two different emails ending in `.ac.id`. The test code is in the `.env` file.
+You can press Mulai immediately as a guest, or press Verifikasi to sign in with an email ending in `.ac.id` (with the test code in `.env`) and get the verified badge.
 
 ## Put it online
 1. Copy `.env.example` to `.env` if you don't have one, and set your own `TEST_CODE`.
