@@ -16,6 +16,7 @@ pasangLengkap(lengkap);
 // Koneksi yang putus sebentar (sinyal hilang, pindah dari WiFi ke data) tidak langsung mengakhiri obrolan.
 const TAHAN = 20000; // selama ini temannya menunggu
 const JEDA_ULANG = 30000; // orang yang baru saja berpisah tidak langsung dipertemukan lagi
+const SIMPAN_RIWAYAT = 600000; // selama ini orang masih bisa melapor setelah koneksinya putus
 const DIAM = 70000; // yang selama ini tidak terdengar dianggap sudah pergi, jadi tidak dipasangkan
 
 // Penangguhan otomatis: kalau 3 orang berbeda melapor dalam 7 hari, orang itu ditangguhkan 3 hari
@@ -153,6 +154,7 @@ export class Lobi extends DurableObject {
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS rahasia (id INTEGER PRIMARY KEY, nilai TEXT NOT NULL)');
     ctx.storage.sql.exec('INSERT OR IGNORE INTO rahasia VALUES (1, ?)', crypto.randomUUID() + crypto.randomUUID());
     this.mengirim = new Set();
+    this.riwayatLalu = new Map(); // email -> { riwayat, pada }: supaya tetap bisa melapor setelah koneksinya putus. Hanya di memori.
     this.ditahan = new Map(); // obrolan yang menunggu orangnya menyambung lagi: 'sesi|email' -> { aku, timer }
     // Bersih-bersih sekali sehari (lihat alarm).
     ctx.blockConcurrencyWhile(async () => { if (await ctx.storage.getAlarm() === null) await ctx.storage.setAlarm(Date.now() + SEHARI); });
@@ -243,7 +245,7 @@ export class Lobi extends DurableObject {
     // Menyambung lagi setelah koneksinya putus: teruskan obrolan yang tadi kalau temannya masih ada.
     const tadi = typeof data.sambung === 'string' ? this.ambilObrolan(email, data.sambung, aku.id) : null;
     ws.serializeAttachment({
-      riwayat: [], teman: null, terakhir: null, status: 'lobi', video: false, sinyal: 0, ...tadi,
+      riwayat: this.riwayatDari(email), teman: null, terakhir: null, status: 'lobi', video: false, sinyal: 0, ...tadi,
       id: aku.id, email, kampus, mulai: 0, jumlah: 0, situs: aku.situs, lokal: aku.lokal, kontak: Date.now(), versi: data.versi === 2 ? 2 : 1,
     });
     // ingat = tanda pengenal untuk perangkat ini, supaya lain kali tidak perlu Google atau kode lagi.
@@ -396,10 +398,10 @@ export class Lobi extends DurableObject {
     const teks = String(isi ?? '').trim().slice(0, 500);
     const aku = ws.deserializeAttachment();
     const teman = this.temanDari(aku);
-    if (teks && !teman && this.temanDitahan(aku)) return this.kirim(ws, { jenis: 'info', teks: 'Belum terkirim. Temanmu sedang menyambung lagi.' });
+    if (teks && !teman && this.temanDitahan(aku)) return this.kirim(ws, { jenis: 'info', teks: 'Belum terkirim. Temanmu sedang menyambung lagi.', kembali: teks });
     if (!teks || !teman) return;
 
-    if (this.terlaluCepat(ws)) return this.kirim(ws, { jenis: 'info', teks: 'Pelan-pelan, pesan terakhir tidak terkirim.' });
+    if (this.terlaluCepat(ws)) return this.kirim(ws, { jenis: 'info', teks: 'Pelan-pelan, pesan terakhir tidak terkirim.', kembali: teks });
 
     this.kirim(teman, { jenis: 'pesan', dariku: false, teks });
     this.kirim(ws, { jenis: 'pesan', dariku: true, teks });
@@ -427,7 +429,8 @@ export class Lobi extends DurableObject {
   lapor(ws, alasan, sesi) {
     const aku = ws.deserializeAttachment();
     const obrolan = aku.riwayat.find((r) => r.sesi === sesi);
-    if (!obrolan || !ALASAN.includes(alasan)) return;
+    if (!ALASAN.includes(alasan)) return;
+    if (!obrolan) return this.kirim(ws, { jenis: 'info', teks: `Laporan tidak terkirim karena obrolannya sudah terlalu lama. Tulis ke ${KONTAK}.` });
     this.ubah(ws, { riwayat: aku.riwayat.filter((r) => r !== obrolan) });
     this.ctx.storage.sql.exec(
       'INSERT INTO laporan (waktu, pelapor, terlapor, alasan) VALUES (?, ?, ?, ?)',
@@ -521,6 +524,7 @@ export class Lobi extends DurableObject {
     if (data.aksi === 'hapus') {
       const siapa = await this.samar('email', email);
       this.sql('DELETE FROM laporan WHERE pelapor = ? OR terlapor = ?', email, email);
+      this.riwayatLalu.delete(email);
       this.sql('DELETE FROM blokir WHERE email = ?', email);
       this.sql('DELETE FROM kode_email WHERE siapa = ?', siapa);
       this.sql('DELETE FROM jatah WHERE siapa = ?', siapa);
@@ -619,12 +623,26 @@ export class Lobi extends DurableObject {
   // 1000, 1001 dan 1005 berarti orangnya memang keluar atau menutup halaman. Selain itu koneksinya yang putus.
   pergi(ws, kode) {
     const aku = ws.deserializeAttachment();
+    if (aku.status !== 'tamu') this.simpanRiwayat(aku);
     if (aku.status === 'ngobrol' && aku.versi === 2 && ![1000, 1001, 1005].includes(kode)) this.tahan(ws, aku);
     else this.putuskan(ws);
     this.umumkanJumlah();
   }
 
   // ---------- Menyambung lagi ----------
+
+  // Obrolan terakhir orang ini dari koneksi sebelumnya, paling lama 10 menit yang lalu.
+  riwayatDari(email) {
+    // Koneksi yang lama kadang belum sempat ditutup saat yang baru datang.
+    const lama = this.semua().map((ws) => ws.deserializeAttachment()).find((d) => d.email === email && d.riwayat.length);
+    const lalu = this.riwayatLalu.get(email);
+    return lama?.riwayat ?? (lalu && Date.now() - lalu.pada < SIMPAN_RIWAYAT ? lalu.riwayat : []);
+  }
+
+  simpanRiwayat({ email, riwayat }) {
+    for (const [siapa, { pada }] of this.riwayatLalu) if (Date.now() - pada > SIMPAN_RIWAYAT) this.riwayatLalu.delete(siapa);
+    if (email && riwayat) this.riwayatLalu.set(email, { riwayat, pada: Date.now() });
+  }
 
   tahan(ws, aku) {
     ws.serializeAttachment({ id: aku.id, status: 'tamu', salah: 0 });

@@ -57,6 +57,11 @@ const PESAN_GALAT = {
   NotReadableError: 'Kamera sedang dipakai aplikasi lain. Tutup dulu, lalu coba lagi.',
 };
 
+// Browser bawaan Instagram, TikTok dan sejenisnya sering tidak memberi kamera, dan Google menolak login di sana.
+export const DALAM_APLIKASI = /Instagram|FBAN|FBAV|FB_IAB|Line\/|musical_ly|Bytedance|TikTok|; wv\)/i.test(navigator.userAgent);
+const BUKA_DI_LUAR = `Browser di dalam aplikasi ini tidak memberi akses kamera. Buka ${location.host} di Chrome atau Safari.`;
+const jelaskan = (galat) => (DALAM_APLIKASI && galat.name === 'NotAllowedError' ? BUKA_DI_LUAR : PESAN_GALAT[galat.name] || 'Kamera tidak bisa dinyalakan.');
+
 export class Video {
   // mengalir    : gambar dari teman benar-benar datang
   // macet       : sambungannya putus atau gambarnya tidak datang, perlu dibangun ulang
@@ -66,6 +71,7 @@ export class Video {
     Object.assign(this, { layarAku, layarTeman, periksa, kirimSinyal, tersambung, mengalir, macet, berat, kameraHilang, suara });
     // iPhone menjeda video saat ada telepon atau pindah aplikasi, dan tidak melanjutkannya sendiri.
     layarTeman.addEventListener('pause', () => { if (layarTeman.srcObject && !document.hidden) this.putar(); });
+    this.nyala = { audio: true, video: true }; // pilihan orangnya. Tetap diingat walau kameranya sempat hilang
     this.tingkat = tingkatAwal();
     this.tingkatTeman = 0;
     this.arah = 'user'; // 'user' = kamera depan, 'environment' = kamera belakang
@@ -77,17 +83,18 @@ export class Video {
   async bukaKamera() {
     this.tutupKamera();
     const izin = (this.izin = {}); // penanda, supaya izin yang terlambat datang diabaikan
-    if (!navigator.mediaDevices) return 'Browser ini tidak mendukung kamera.';
+    if (!navigator.mediaDevices) return DALAM_APLIKASI ? BUKA_DI_LUAR : 'Browser ini tidak mendukung kamera.';
     try {
       const media = await this.ambilMedia({ facingMode: 'user' }, SUARA);
       if (izin !== this.izin) { media.getTracks().forEach((t) => t.stop()); return 'Kamera dibatalkan.'; }
       this.media = media;
+      this.nyala = { audio: true, video: true };
       this.arah = 'user';
       this.awasi(media.getTracks());
       this.tampilkanAku();
       return '';
     } catch (galat) {
-      return PESAN_GALAT[galat.name] || 'Kamera tidak bisa dinyalakan.';
+      return jelaskan(galat);
     }
   }
 
@@ -108,14 +115,12 @@ export class Video {
       const izin = this.izin;
       if (!izin) return 'Kamera dibatalkan.';
       const lama = this.media;
-      const nyala = (jenis) => lama?.getTracks().find((t) => t.kind === jenis)?.enabled ?? true;
-      const keadaan = { audio: nyala('audio'), video: nyala('video') };
       this.media = null;
       lama?.getTracks().forEach((t) => t.stop());
       try {
         const media = await this.ambilMedia({ facingMode: this.arah }, SUARA);
         if (izin !== this.izin) { media.getTracks().forEach((t) => t.stop()); return 'Kamera dibatalkan.'; }
-        for (const track of media.getTracks()) track.enabled = keadaan[track.kind];
+        for (const track of media.getTracks()) track.enabled = this.nyala[track.kind];
         this.media = media;
         this.awasi(media.getTracks());
         this.tampilkanAku();
@@ -123,7 +128,7 @@ export class Video {
         this.aturKualitas();
         return '';
       } catch (galat) {
-        return PESAN_GALAT[galat.name] || 'Kamera tidak bisa dinyalakan.';
+        return jelaskan(galat);
       }
     })().finally(() => { this.memulihkan = null; });
   }
@@ -132,7 +137,11 @@ export class Video {
     this.layarAku.srcObject = this.media;
     // Kamera depan ditampilkan seperti cermin. Kamera belakang tidak, supaya tulisan tidak terbalik.
     this.layarAku.classList.toggle('cermin', this.arah === 'user');
+    this.putarAku();
   }
+
+  // iPhone menjeda gambar sendiri setelah telepon atau pindah aplikasi, dan membiarkannya beku.
+  putarAku() { if (this.layarAku.srcObject) this.layarAku.play().catch(() => {}); }
 
   async jumlahKamera() {
     const alat = await navigator.mediaDevices.enumerateDevices().catch(() => []);
@@ -335,9 +344,8 @@ export class Video {
   // Nyala/matikan 'audio' atau 'video'. Mengembalikan keadaan barunya.
   ganti(jenis) {
     const track = this.media?.getTracks().find((t) => t.kind === jenis);
-    if (!track) return true;
-    track.enabled = !track.enabled;
-    return track.enabled;
+    if (!track) return this.nyala[jenis];
+    return (this.nyala[jenis] = track.enabled = !track.enabled);
   }
 
   // Putus dari teman ngobrol. Kamera sendiri tetap menyala.
