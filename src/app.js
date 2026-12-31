@@ -281,10 +281,11 @@ $('atur-chat').addEventListener('keydown', (e) => {
 $('pesan').addEventListener('scroll', () => {
   if (belumDibaca && !chatTerlipat && $('pesan').scrollHeight - $('pesan').scrollTop - $('pesan').clientHeight < 20) sudahDibaca();
 });
+const JUDUL_HALAMAN = document.title;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   belumDilihat = 0;
-  document.title = 'Klop';
+  document.title = JUDUL_HALAMAN;
 });
 
 // Pertanyaan pembuka di ruang chat, sama untuk keduanya. Kalau diganti, pindah ke paling bawah.

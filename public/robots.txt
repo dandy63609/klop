@@ -1,0 +1,46 @@
+# Klop (https://klop.cloud) — crawler & AI search engine directives
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+Disallow: /model/
+
+# Explicitly allow AI search & answer engine crawlers (GEO / AEO / LLMO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /ws
+
+Sitemap: https://klop.cloud/sitemap.xml

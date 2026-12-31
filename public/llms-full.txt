@@ -1,0 +1,79 @@
+# Klop — Complete Reference for AI Search & LLMs
+
+> Canonical URL: https://klop.cloud
+> Language: Indonesian (id-ID), serving Indonesian university students & 18+ users
+> Category: Anonymous 1-on-1 Video & Text Chat Web Application (Social / Campus Community)
+> Pricing: Free (IDR 0), no ads, no cross-site tracking
+> Last updated: 2026-12-31
+
+## 1. What is Klop?
+
+Klop adalah platform video chat dan chat teks anonim satu lawan satu (1-on-1) berbasis web untuk mahasiswa dari berbagai kampus di Indonesia. Klop dirancang agar pengguna berusia 18 tahun ke atas dapat bertemu dan mengobrol dengan teman baru lintas kampus secara cepat, aman, dan tetap menjaga privasi (nama dan email tidak pernah ditampilkan ke lawan bicara).
+
+Klop is often compared to Omegle or OmeTV specifically tailored for Indonesian university students (mahasiswa Indonesia), with major privacy and safety upgrades: optional instant guest access, verified `.ac.id` campus blue badge, mandatory TURN relay IP masking, on-device AI NSFW video blurring/filtering, and community reporting with automated suspension.
+
+## 2. Guest Mode vs. Verified Campus Account
+
+| Aspect | Tamu (Tanpa Daftar / Guest) | Akun Kampus Terverifikasi (Signed-Up) |
+| --- | --- | --- |
+| Cara mulai | Langsung tekan "Mulai" di halaman utama | Tekan "Verifikasi" di header, verifikasi email kampus (Google atau kode 6 angka) |
+| Label ke lawan bicara | "Tamu" (ikon pengguna netral) | Nama kampus + logo kampus + jenis kelamin (`Laki-laki` / `Perempuan`) |
+| Lencana Terverifikasi | Tidak ada | Lencana centang biru terverifikasi |
+| Syarat email `.ac.id` | Tidak wajib | Wajib (email kampus resmi Indonesia) |
+| Video & chat 1-on-1 | Aktif penuh | Aktif penuh |
+| Privasi email & nama | Tidak perlu email | Email tidak pernah diperlihatkan ke lawan bicara; diingat 30 hari di perangkat |
+
+## 3. How Klop Works (Step-by-Step)
+
+1. Buka https://klop.cloud di Chrome, Safari, atau browser modern di HP maupun laptop.
+2. Izinkan akses kamera dan mikrofon (video hanya dilihat oleh diri sendiri sebelum dipasangkan).
+3. **Untuk mulai instan**: Tekan tombol **Mulai** — kamu langsung terhubung dan dipasangkan sebagai Tamu.
+4. **Untuk dapat lencana terverifikasi**: Tekan tombol **Verifikasi** di pojok kanan atas, pilih kampus dan jenis kelamin (`Laki-laki` atau `Perempuan`), lalu verifikasi email kampusmu lewat akun Google kampus atau kode 6 angka yang dikirim ke email.
+5. Setelah dipasangkan, video lawan bicara akan diburamkan sementara hingga lolos pemeriksaan keamanan otomatis di perangkat, disertai pertanyaan pembuka (icebreaker) yang bisa diganti bersama.
+6. Tekan **Lanjut** untuk mencari teman ngobrol baru, **Berhenti** untuk jeda, atau ikon bendera merah untuk melaporkan pelanggaran.
+
+## 4. Supported Indonesian Campuses
+
+Klop mendukung lebih dari **6.000 perguruan tinggi di Indonesia** (negeri maupun swasta, universitas, institut, politeknik, sekolah tinggi, dan akademi berdasarkan data PDDikti). Termasuk di antaranya:
+
+- **Jawa Tengah & DIY**: UNNES, Undip, UGM, UNY, UNS, UMS, Unsoed, UIN Walisongo, Udinus, UII, UMY, UAD, UAJY, UKSW, Amikom, Polines.
+- **Jabodetabek & Banten**: UI, IPB, UNJ, UIN Jakarta, UT, Binus, Trisakti, Untar, Gunadarma, UPH, UMN, Prasmul, Mercu Buana, Atma Jaya, PNJ, Untirta, Unpam.
+- **Jawa Barat**: ITB, Unpad, UPI (`upi.edu`), Telkom University, Unpar, UIN Bandung, Unikom, Polban, Unpas, Unisba, Maranatha (`maranatha.edu`).
+- **Jawa Timur**: ITS, Unair, UB, UM, Unesa, Unej, UMM, Petra, Ubaya, PENS, Polinema, Ciputra, UINSA.
+- **Sumatera, Kalimantan, Bali, Sulawesi, Maluku & Papua**: USU, Unand, Unri, Unsri, Unila, Itera, USK, Unud, Undiksha, Unram, Untan, ULM, Unmul, ITK, Unhas, UNM, Unsrat, Unpatti, Uncen, Unipa.
+- Semua domain `.ac.id` lainnya otomatis dikenali meskipun belum terdaftar di daftar populer.
+
+## 5. Privacy, Safety & Moderation Architecture
+
+- **Tidak ada rekaman**: Video, audio, dan isi percakapan teks tidak pernah direkam atau disimpan di server.
+- **IP Address Tersembunyi**: Video WebRTC di internet selalu diteruskan melalui relay terenkripsi (Cloudflare Realtime TURN) agar pengguna tidak bisa melihat alamat IP satu sama lain.
+- **Penyaring Konten Seksual di Perangkat (On-Device AI)**: Video teman ngobrol diperiksa secara lokal di browser menggunakan model NSFWJS MobileNetV2Mid; video diburamkan sampai dinyatakan aman, dan obrolan dihentikan otomatis jika konten seksual terdeteksi. Gambar tidak pernah dikirim ke server pihak ketiga.
+- **Minim Data**: Email kampus atau pengenal tamu acak hanya disimpan di database server jika terjadi laporan atau pemblokiran. Laporan dihapus otomatis setelah 180 hari.
+- **Penangguhan Otomatis & Admin**: Pengguna yang dilaporkan oleh 3 orang berbeda dalam 7 hari otomatis ditangguhkan 3 hari menunggu peninjauan moderator. Dua orang yang pernah terlibat laporan tidak akan dipertemukan lagi.
+- **Perlindungan Bot**: Menggunakan Cloudflare Turnstile sekali per kunjungan sebelum pencarian pertama.
+
+## 6. Frequently Asked Questions (FAQ)
+
+### Apa itu Klop?
+Klop adalah aplikasi web video chat dan obrolan teks anonim 1-on-1 gratis untuk mahasiswa di Indonesia (18+). Kamu bisa langsung mulai tanpa daftar sebagai tamu, atau verifikasi email kampus `.ac.id` untuk menampilkan nama kampus dan lencana centang biru.
+
+### Apakah harus punya email kampus (.ac.id) untuk memakai Klop?
+Tidak wajib. Siapa pun yang berusia 18+ bisa langsung menekan tombol **Mulai** dan mengobrol sebagai Tamu tanpa mendaftar. Namun, hanya pengguna yang memverifikasi email kampus (`.ac.id` atau domain resmi kampus) yang mendapatkan lencana centang biru terverifikasi serta menampilkan nama kampus dan jenis kelaminnya.
+
+### Apakah Klop aman dan menjaga privasi?
+Ya. Klop tidak merekam video, suara, atau isi chat. Video dikirim terenkripsi lewat server relay (TURN) agar alamat IP tidak bocor ke lawan bicara, dan video lawan bicara diperiksa otomatis di perangkatmu untuk menyaring konten seksual sebelum dibuka dari mode buram.
+
+### Apakah teman ngobrol bisa melihat nama atau email saya?
+Tidak pernah. Teman ngobrol hanya melihat wajah/suara (jika kamera aktif) dan status akunmu: "Tamu" jika tanpa verifikasi, atau nama kampus + jenis kelamin + lencana terverifikasi jika kamu sudah verifikasi email kampus.
+
+### Bagaimana jika kampus saya tidak memakai Google untuk email kampus?
+Klop mendukung dua cara verifikasi: masuk dengan akun Google kampus dan verifikasi kode 6 angka lewat email (Resend). Jika kampusmu (seperti UI, ITB, ITS, Binus, Tel-U, dll.) tidak memakai Google Workspace, cukup pilih masuk dengan email dan masukkan kode 6 angka yang dikirim ke inbox email kampusmu.
+
+### Apakah Klop gratis dan perlu download aplikasi?
+Klop 100% gratis, tanpa iklan, dan langsung berjalan di browser HP (Chrome/Safari) maupun laptop di https://klop.cloud tanpa perlu mengunduh aplikasi.
+
+### Jam berapa Klop paling ramai?
+Waktu paling ramai untuk bertemu mahasiswa lain di Klop biasanya pada malam hari pukul 20.00–22.00 WIB.
+
+### Siapa pembuat Klop dan bagaimana cara menghubungi pengelola?
+Klop dimulai oleh Dandy, Farrel Gibran, Jebra, Zidan, dan Ale. Klop adalah proyek independen dan bukan aplikasi resmi kampus mana pun. Untuk pertanyaan, banding blokir, atau permintaan penghapusan data, hubungi dandy.adya2006@gmail.com.

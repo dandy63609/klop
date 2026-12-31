@@ -3,21 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#ffffff">
-  <title>Klop</title>
-  <meta name="description" content="Ngobrol satu lawan satu dengan mahasiswa dari kampus lain.">
-  <link rel="icon" href="/klop.svg">
+  <meta name="theme-color" content="#ffd21f">
+  <title>Klop — Video Chat Anonim 1-on-1 Mahasiswa Indonesia</title>
+  <meta name="description" content="Ngobrol video dan chat teks 1-on-1 secara anonim dengan mahasiswa dari 6.000+ kampus di Indonesia. Langsung mulai gratis tanpa daftar sebagai tamu, atau verifikasi email kampus .ac.id untuk dapat lencana biru.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://klop.cloud/">
+  <link rel="alternate" hreflang="id-ID" href="https://klop.cloud/">
+  <link rel="alternate" hreflang="x-default" href="https://klop.cloud/">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/klop.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/klop-180.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Klop">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:url" content="https://klop.cloud/">
+  <meta property="og:title" content="Klop — Video Chat Anonim 1-on-1 Mahasiswa Indonesia">
+  <meta property="og:description" content="Langsung mulai video chat 1-on-1 tanpa daftar sebagai tamu, atau verifikasi email kampus .ac.id untuk menampilkan kampus dan lencana terverifikasi.">
+  <meta property="og:image" content="https://klop.cloud/og-klop.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Klop — Video chat anonim 1-on-1 antar mahasiswa Indonesia">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Klop — Video Chat Anonim 1-on-1 Mahasiswa Indonesia">
+  <meta name="twitter:description" content="Video chat &amp; obrolan teks 1-on-1 gratis antar mahasiswa kampus Indonesia. Langsung mulai sebagai tamu atau verifikasi email .ac.id.">
+  <meta name="twitter:image" content="https://klop.cloud/og-klop.png">
+  <meta name="twitter:image:alt" content="Klop — Video chat anonim 1-on-1 antar mahasiswa Indonesia">
+
   <link rel="stylesheet" href="/src/style.css">
   <!-- Ponsel dan perangkat sederhana: efek kaca memakai gradasi biasa, bukan blur (lihat .hemat di style.css) -->
   <script>if (matchMedia('(pointer: coarse)').matches || navigator.deviceMemory <= 4) document.documentElement.classList.add('hemat');</script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://klop.cloud/#organization",
+        "name": "Klop",
+        "url": "https://klop.cloud/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://klop.cloud/klop-180.png",
+          "width": 180,
+          "height": 180
+        },
+        "email": "dandy.adya2006@gmail.com",
+        "founder": [
+          { "@type": "Person", "name": "Dandy" },
+          { "@type": "Person", "name": "Farrel Gibran" },
+          { "@type": "Person", "name": "Jebra" },
+          { "@type": "Person", "name": "Zidan" },
+          { "@type": "Person", "name": "Ale" }
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://klop.cloud/#website",
+        "url": "https://klop.cloud/",
+        "name": "Klop",
+        "description": "Aplikasi web video chat dan obrolan teks anonim 1-on-1 untuk mahasiswa Indonesia.",
+        "inLanguage": "id-ID",
+        "publisher": { "@id": "https://klop.cloud/#organization" }
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://klop.cloud/#app",
+        "name": "Klop",
+        "url": "https://klop.cloud/",
+        "image": "https://klop.cloud/og-klop.png",
+        "applicationCategory": "SocialNetworkingApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "Requires JavaScript and WebRTC camera/microphone permissions for video chat.",
+        "inLanguage": "id-ID",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        },
+        "featureList": [
+          "Langsung mulai video chat dan chat teks 1-on-1 tanpa daftar sebagai Tamu",
+          "Verifikasi email kampus (.ac.id) untuk menampilkan nama kampus, jenis kelamin, dan lencana centang biru",
+          "Mendukung 6.000+ perguruan tinggi di Indonesia berdasarkan data PDDikti",
+          "Privasi IP penuh melalui relay terenkripsi Cloudflare TURN tanpa rekaman video atau chat",
+          "Penyaring konten seksual (NSFW) otomatis langsung di perangkat sebelum video ditampilkan"
+        ],
+        "publisher": { "@id": "https://klop.cloud/#organization" }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://klop.cloud/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Apa itu Klop?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Klop adalah aplikasi web video chat dan chat teks anonim 1-on-1 gratis untuk mahasiswa di Indonesia (18+). Kamu bisa langsung mulai sebagai tamu tanpa daftar, atau memverifikasi email kampus (.ac.id) untuk menampilkan nama kampus dan lencana biru."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah harus daftar atau punya email kampus untuk memakai Klop?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tidak wajib. Pengunjung 18+ bisa langsung menekan Mulai untuk mengobrol sebagai Tamu tanpa mendaftar. Pengguna yang memverifikasi email kampus (.ac.id) mendapatkan lencana centang biru serta menampilkan nama kampus dan jenis kelamin."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah video dan chat di Klop direkam atau membocorkan alamat IP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tidak. Video, suara, dan chat tidak pernah direkam atau disimpan. Sambungan video diteruskan terenkripsi lewat server perantara (TURN relay) sehingga alamat IP tidak terlihat lawan bicara, dan video diperiksa otomatis di perangkat untuk menyaring konten seksual."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <!-- 1. Layar utama: dua kamera di atas, chat di bawah -->
   <main id="layar-utama">
     <header>
-      <h1 class="logo"><img src="/klop.svg" alt="" width="28" height="28">Klop</h1>
+      <h1 class="logo"><img src="/klop.svg" alt="Klop" width="28" height="28">Klop</h1>
       <span id="online" role="status"></span>
+      <a href="/tentang">Tentang</a>
       <a href="/aturan" target="_blank">Aturan</a>
       <span id="status-akun" hidden></span>
       <button type="button" id="tombol-verifikasi" hidden>Verifikasi</button>
@@ -30,7 +147,7 @@
         <video id="video-teman" autoplay playsinline></video>
         <div class="tengah">
           <div id="jejak-logo" aria-hidden="true" hidden></div>
-          <div role="status"><h2 id="judul"></h2><p id="catatan"></p></div>
+          <div role="status"><h2 id="judul">Ketemu mahasiswa dari kampus lain</h2><p id="catatan">Langsung tekan Mulai untuk ngobrol sebagai tamu (18+), atau verifikasi email kampus untuk dapat lencana terverifikasi.</p></div>
           <a id="ajak" class="tombol" target="_blank" rel="noopener" hidden>Ajak teman</a>
           <div id="cek-manusia" hidden></div>
         </div>
@@ -38,7 +155,7 @@
       <section class="layar kaca" id="layar-aku" aria-label="Kamu">
         <video id="video-aku" autoplay playsinline muted></video>
         <div class="tengah" id="kamera-mati" hidden><h2>Kameramu mati</h2></div>
-        <div class="tengah" id="info-kamera"><h2></h2><p></p><button id="nyalakan" hidden>Nyalakan kamera</button></div>
+        <div class="tengah" id="info-kamera"><h2>Izinkan Klop mengakses kamera</h2><p></p><button id="nyalakan" hidden>Nyalakan kamera</button></div>
       </section>
     </div>
 
@@ -70,9 +187,10 @@
           <input id="teks" aria-label="Tulis pesan" placeholder="Tulis pesan" maxlength="500" autocomplete="off" enterkeyhint="send">
           <button class="ikon" aria-label="Kirim" title="Kirim"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
         </form>
-        <button id="tombol-lanjut" class="utama"><span class="cahaya" aria-hidden="true"><i></i></span><span id="tulisan-lanjut"></span></button>
+        <button id="tombol-lanjut" class="utama"><span class="cahaya" aria-hidden="true"><i></i></span><span id="tulisan-lanjut">Mulai</span></button>
       </div>
     </section>
+    <noscript><p class="kecil" style="text-align:center">Klop memerlukan JavaScript untuk video chat. Baca <a href="/tentang">Tentang &amp; FAQ</a> atau <a href="/aturan">Aturan &amp; Privasi</a>.</p></noscript>
   </main>
 
   <!-- 2. Jendela verifikasi kampus, dibuka saat ingin mendapatkan lencana terverifikasi -->

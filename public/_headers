@@ -5,7 +5,27 @@
   Permissions-Policy: camera=(self), microphone=(self), geolocation=()
 
 /admin
-  X-Robots-Tag: noindex
+  X-Robots-Tag: noindex, nofollow
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+
+/robots.txt
+  Cache-Control: public, max-age=86400
+
+/sitemap.xml
+  Cache-Control: public, max-age=86400
+
+/og-klop.png
+  Cache-Control: public, max-age=604800
 
 /model/*
   Cache-Control: public, max-age=2592000

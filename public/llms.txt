@@ -1,0 +1,26 @@
+# Klop
+
+> Klop (https://klop.cloud) adalah aplikasi web video chat dan obrolan teks anonim satu lawan satu (1-on-1) gratis untuk mahasiswa di Indonesia (18+). Pengunjung bisa langsung mulai mengobrol tanpa mendaftar sebagai tamu (tanpa lencana terverifikasi), atau memverifikasi email kampus (.ac.id / domain resmi kampus) untuk menampilkan nama kampus, jenis kelamin, dan lencana centang biru terverifikasi.
+
+Klop is a free Indonesian university student 1-on-1 anonymous video and text chat web app (18+). Visitors can start chatting immediately as a guest without signing up (shown as "Tamu", without a verified badge), or verify their Indonesian campus email (`.ac.id` or official campus domain) via Google or 6-digit email code to display their verified campus name, gender, and blue verification badge.
+
+## Main Pages
+
+- [Klop App (Home)](https://klop.cloud/): Aplikasi utama video chat 1-on-1 dan teks langsung di browser (tanpa perlu install aplikasi).
+- [Tentang & FAQ Klop](https://klop.cloud/tentang): Penjelasan lengkap fitur, perbedaan akun tamu vs terverifikasi, daftar kampus yang didukung, arsitektur privasi/keamanan, dan FAQ.
+- [Aturan dan Privasi](https://klop.cloud/aturan): Aturan komunitas 18+, kebijakan privasi, penyimpanan data, moderasi laporan, dan kontak pengelola.
+- [Full LLM Context](https://klop.cloud/llms-full.txt): Dokumentasi lengkap dan terstruktur untuk model bahasa (LLM) dan mesin penjawab AI.
+
+## Key Facts
+
+- **Akses instan tanpa daftar**: Tekan "Mulai" untuk langsung dipasangkan sebagai Tamu (tanpa lencana verifikasi).
+- **Lencana Terverifikasi Kampus**: Verifikasi email kampus (`.ac.id` atau domain resmi seperti `upi.edu`, `uph.edu`, `uksw.edu`, `maranatha.edu`) menampilkan nama kampus, logo kampus, jenis kelamin (`Laki-laki` / `Perempuan`), dan lencana centang biru.
+- **Cakupan Kampus**: Mendukung lebih dari 6.000 perguruan tinggi di Indonesia berdasarkan data PDDikti (UI, ITB, UGM, ITS, Undip, UNNES, Unpad, Unair, UB, IPB, Unhas, USU, Tel-U, Binus, UPH, dan ribuan kampus lainnya).
+- **Privasi & Keamanan**:
+  - Video, suara, dan pesan teks tidak pernah direkam atau disimpan.
+  - Koneksi video melewati server perantara terenkripsi (Cloudflare TURN relay) sehingga alamat IP pengguna tidak terlihat oleh lawan bicara.
+  - Video lawan bicara diburamkan dan diperiksa otomatis secara lokal di perangkat (on-device AI NSFW filter) sebelum ditampilkan.
+  - Sistem laporan 1-klik: pengguna yang dilaporkan oleh 3 orang berbeda dalam 7 hari ditangguhkan otomatis selama 3 hari sambil ditinjau admin.
+- **Harga & Platform**: 100% gratis, berjalan langsung di browser HP dan laptop (Chrome, Safari, dll.), tanpa iklan dan tanpa pelacakan lintas situs.
+- **Pendiri**: Dimulai oleh Dandy, Farrel Gibran, Jebra, Zidan, dan Ale.
+- **Kontak**: dandy.adya2006@gmail.com

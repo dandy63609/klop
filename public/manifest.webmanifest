@@ -1,0 +1,27 @@
+{
+  "name": "Klop — Video Chat Anonim Mahasiswa Indonesia",
+  "short_name": "Klop",
+  "description": "Ngobrol video dan chat 1-on-1 secara anonim antar mahasiswa dari ribuan kampus di Indonesia. Langsung mulai tanpa daftar sebagai tamu, atau verifikasi email kampus .ac.id untuk dapat lencana terverifikasi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffd21f",
+  "lang": "id-ID",
+  "dir": "ltr",
+  "categories": ["social", "communication", "education"],
+  "icons": [
+    {
+      "src": "/klop.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/klop-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

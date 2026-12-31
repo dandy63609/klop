@@ -5,6 +5,6 @@ export default defineConfig({
   plugins: [cloudflare()],
   worker: { format: 'es' },
   optimizeDeps: { include: ['tfjs-core', 'tfjs-converter', 'tfjs-backend-cpu', 'tfjs-backend-webgl'].map((n) => '@tensorflow/' + n) },
-  // Tiga halaman: Klop, /aturan dan /admin
-  environments: { client: { build: { rolldownOptions: { input: ['index.html', 'aturan.html', 'admin.html'] } } } },
+  // Empat halaman: Klop, /tentang, /aturan dan /admin
+  environments: { client: { build: { rolldownOptions: { input: ['index.html', 'tentang.html', 'aturan.html', 'admin.html'] } } } },
 });
