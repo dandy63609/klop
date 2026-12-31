@@ -24,8 +24,8 @@
 /sitemap.xml
   Cache-Control: public, max-age=86400
 
-/og-klop.png
-  Cache-Control: public, max-age=604800
+/og-klop-v2.png
+  Cache-Control: public, max-age=86400
 
 /model/*
   Cache-Control: public, max-age=2592000
